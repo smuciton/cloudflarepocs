@@ -1330,3 +1330,7 @@ td .mono { font-family: var(--font-mono); font-size: 12px; }
 .lcm-leg.warn .lcm-lock { color: #D97706; }
 .lcm-leg.bad .lcm-lock { color: #DC2626; }
 .lcm-detail-card { margin-top: 12px; }
+.sc-pasttag { display: none; fill: #94A3B8; font: 700 7px var(--font-display); letter-spacing: 1px; }
+.sc-row.past { opacity: 0.45; transition: opacity 0.4s; }
+.sc-row.past text.ok { display: none; }
+.sc-row.past .sc-pasttag { display: inline; }

@@ -1215,7 +1215,7 @@ function mountManagedScene(root) {
     out: [[560, 200], [646, 200]], oback: [[646, 226], [560, 226]], exfil: [[240, 280], [98, 284]]
   };
   const RULES = [
-    ["100015", "SQLi · inyección genérica", false],
+    ["firma SQLi", "inyección SQL", false],
     ["c1d409ad", "PHP RCE · CVE-2026-109618/9", true],
     ["f9a45927", "PHP RCE · CVE-2026-109618/9 #2", true]
   ];
@@ -1226,7 +1226,7 @@ function mountManagedScene(root) {
   const rows = RULES.map(([id, name, isNew], i) => `
     <g class="sc-row ${isNew ? "new" : ""}"><rect x="262" y="${106 + i * 23}" width="276" height="19" rx="4"/>
       <text x="270" y="${119.5 + i * 23}">${id} · ${name}</text>
-      ${isNew ? `<text class="sc-newtag" x="528" y="${119.5 + i * 23}" text-anchor="end">NUEVA</text>` : `<text class="ok" x="528" y="${120 + i * 23}" text-anchor="end">✓</text>`}</g>`).join("");
+      ${isNew ? `<text class="sc-newtag" x="528" y="${119.5 + i * 23}" text-anchor="end">NUEVA</text>` : `<text class="ok" x="528" y="${120 + i * 23}" text-anchor="end">✓</text><text class="sc-pasttag" x="528" y="${119.5 + i * 23}" text-anchor="end">FASE ANTERIOR</text>`}</g>`).join("");
   const dots = Array.from({ length: DOTS }, (_, i) =>
     `<circle class="sc-pop" cx="${272 + (i % 14) * 19.5}" cy="${262 + Math.floor(i / 14) * 15}" r="4"/>`).join("");
   const marks = [[SQLI_T, "SQLi", "good", "sqli"], [LEAK_T, "Día cero", "bad", "leak"], [RULE_T, "Reglas CF", "good", "rule"], [DISC_T, "Divulgación", "bad", "disc"], [PATCH_T, "Tu parche", "", "patch"]];
@@ -1298,6 +1298,7 @@ function mountManagedScene(root) {
     toast.setAttribute("class", "sc-toast");
     bot.classList.add("sc-dim");
     newRows.forEach(r => r.classList.remove("on"));
+    sqliRow.classList.remove("past");
     rfCard.classList.add("sc-dim");
     dotEls.forEach(d => d.classList.remove("on"));
     Object.values(markEls).forEach(m => m.classList.remove("on"));
@@ -1338,7 +1339,7 @@ function mountManagedScene(root) {
         kit.relabel(p.g, "bad", "403", 44);
         Object.assign(p, { leg: "back", path: PATH.bot.slice().reverse(), dur: 0.85, t0: t });
         count("req");
-        kit.logReq(p.ip, `GET /item?id=1' OR 1=1-- #${p.n}`, `403 · regla ${RULES[0][0]}`, "ok");
+        kit.logReq(p.ip, `GET /item?id=1' OR 1=1-- #${p.n}`, "403 · firma SQLi", "ok");
       } else {
         Object.assign(p, { leg: "out", path: PATH.out, dur: 0.7, t0: t });
         kit.logReq(p.ip, `GET /item?id=1' OR 1=1-- #${p.n}`, "⚠ SQLi llegó al origen", "bad");
@@ -1419,9 +1420,9 @@ function mountManagedScene(root) {
       "El tráfico legítimo llega a tu sitio PHP. El Managed Ruleset ya trae reglas para ataques conocidos."];
     if (ct < SQLI_END) return cfg.enabled
       ? ["sqli", "💉 Primero, un ataque conocido: SQL injection",
-        "La botnet prueba <code>' OR 1=1--</code>. La regla <b>100015</b> ya existe en el Managed Ruleset desde hace años: cada intento rebota con <b>403</b>. Este es el día a día del WAF."]
+        "La botnet prueba <code>' OR 1=1--</code>. La <b>firma de SQLi</b> ya existe en el Managed Ruleset desde hace años: cada intento rebota con <b>403</b>. Este es el día a día del WAF."]
       : ["sqlioff", "⚠ Sin Managed Ruleset: el SQLi llega al origen",
-        "Sin la regla 100015, cada <code>' OR 1=1--</code> llega a tu base de datos a través de tu aplicación."];
+        "Sin la firma de SQLi, cada <code>' OR 1=1--</code> llega a tu base de datos a través de tu aplicación."];
     if (ct < LEAK_T) return ["gap", "⏭ Ahora, un ataque que nadie conocía",
       "¿Qué pasa cuando aparece una vulnerabilidad nueva para la que todavía no hay regla? Así pasó con <b>php2shell</b> en octubre de 2026."];
     if (!cfg.enabled) {
@@ -1451,12 +1452,13 @@ function mountManagedScene(root) {
       S.sqli = true;
       bot.classList.remove("sc-dim");
       markEls.sqli.classList.add("on");
-      setToast("info", "💉 SQLi · ataque conocido", "la regla 100015 ya existe");
+      setToast("info", "💉 SQLi · ataque conocido", "la firma de SQLi ya existe");
       kit.log("💉 Botnet probando SQL injection en /item?id=", "evt");
     }
     if (S.sqli && !S.gap && ct >= SQLI_END) {
       S.gap = true;
       bot.classList.add("sc-dim");
+      sqliRow.classList.add("past");
       toast.setAttribute("class", "sc-toast");
     }
     if (cfg.enabled && S.leaked && !S.ruled && S.zeroPass >= ZERO_PASS && ct >= LEAK_T + ZERO_MIN) {
