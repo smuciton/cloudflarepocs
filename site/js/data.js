@@ -785,14 +785,14 @@ const LEARN = {
         detail: "El estándar de la industria contra el OWASP Top 10: cada regla aporta a un score de anomalía (paranoia levels) que tú calibras para balancear protección vs. falsos positivos. Excelente base antes de tus custom rules.",
         config: {
           items: [
-            { name: "Paranoia Level (PL1–PL4) · qué tan estricto revisa", desc: "Cada nivel agrega reglas más exigentes. <b>PL1</b> atrapa ataques obvios y casi no da falsos positivos; <b>PL4</b> detecta ataques ofuscados, pero puede bloquear texto inocente como <code>O'Brien</code> o <code>&lt;3</code>." },
+            { name: "Paranoia Level (PL1–PL4) · qué tan estricto revisa", desc: "Cada nivel agrega reglas más exigentes. <b>PL1</b> solo atrapa ataques escritos de forma obvia, como <code>' OR 1=1</code>, y casi nunca bloquea a un usuario legítimo. Los niveles altos también atrapan ataques <b>disfrazados</b>: el mismo SQLi escrito con trucos para engañar a las reglas, como <code>1%27/**/oR/**/1</code> (comilla codificada, comentarios y mayúsculas mezcladas). El costo: <b>PL4</b> es tan estricto que también bloquea texto inocente que se parece a un ataque, como el apellido <code>O'Brien</code> (lleva una comilla) o un comentario con <code>&lt;3</code> (parece una etiqueta HTML)." },
             { name: "Umbral de anomalía · cuántos puntos se necesitan para bloquear", desc: "Cada regla que coincide suma puntos al <b>anomaly score</b>. Si la suma llega al umbral, la petición se bloquea con 403. <b>Alta (25)</b> es muy sensible, <b>Media (40)</b> es el punto intermedio y <b>Baja (60)</b> es permisiva." }
           ],
           summary: "El PL decide <b>qué</b> se revisa; el umbral decide <b>cuánta evidencia</b> se necesita para bloquear. Más PL o un umbral más sensible atrapan más ataques, pero también más usuarios legítimos." },
         useCase: {
           problem: "Tienes una aplicación hecha por un proveedor o legacy, sin acceso al código, y un pentest encontró una inyección SQL en el buscador. La auditoría pide protección contra el OWASP Top 10.",
           fix: "Activa el <b>OWASP Core Ruleset</b> en paranoia level PL1–PL2 y modo <b>Log</b> unos días, ajusta los falsos positivos y después cambia el umbral de anomalía a <b>Block</b>.",
-          result: "Cubres SQLi, XSS y el resto del OWASP Top 10, incluidas variantes ofuscadas sin firma, mientras el proveedor corrige el código." },
+          result: "Cubres SQLi, XSS y el resto del OWASP Top 10, incluso cuando el atacante disfraza el ataque para evadir las firmas, mientras el proveedor corrige el código." },
         scene: "owasp" }
     ],
     how: "Cada petición HTTP/HTTPS pasa por el punto de presencia (PoP) de Cloudflare más cercano antes de tocar tu origen. Ahí el WAF la compara contra los Managed Rulesets (Cloudflare Managed + OWASP Core) y la puntúa con ML mediante el WAF Attack Score. Si coincide con un ataque, se bloquea en el edge: el origen ni se entera.",

@@ -1545,7 +1545,7 @@ function mountOwaspScene(root) {
   const PL_HINT = [
     "<b>PL1</b> · solo reglas obvias: atrapa ataques claros y casi no bloquea usuarios legítimos",
     "<b>PL2</b> · suma reglas más estrictas: detecta más variantes, con algún falso positivo",
-    "<b>PL3</b> · muy estricto: atrapa ataques ofuscados, pero marca más texto inocente",
+    "<b>PL3</b> · muy estricto: atrapa ataques disfrazados (ej. <code>1%27/**/oR/**/1</code>), pero marca más texto inocente",
     "<b>PL4</b> · máximo rigor: casi nada se escapa, y aparecen muchos falsos positivos"
   ];
   const THR_HINT = {
@@ -1962,14 +1962,14 @@ function mountWafPipelineScene(root) {
     custom: ["🎯 Custom Rules lo detiene primero", "Tu propia regla (bot en <code>/admin</code> desde fuera de MX con bot score bajo) coincide: <b>403</b> antes de evaluar cualquier otra capa."],
     rate: ["⏱️ Rate Limiting lo frena", "Esta IP ya superó el umbral de intentos de login por minuto: <b>429</b>. Las reglas personalizadas no lo veían como ataque; el volumen sí lo delata."],
     managed: ["🛡️ Managed Ruleset lo bloquea", "La firma de <b>php2shell</b> que mantiene Cloudflare (regla <code>c1d409ad</code>) coincide: <b>403</b>. Tú no escribiste esta regla; llegó sola."],
-    owasp: ["📚 OWASP Core lo bloquea", "Un SQLi ofuscado sin firma exacta: las reglas OWASP suman <b>anomaly score</b> por encima del umbral y lo bloquean con <b>403</b>."],
+    owasp: ["📚 OWASP Core lo bloquea", "Un SQLi disfrazado (comilla codificada y comentarios) que no coincide con ninguna firma exacta: las reglas OWASP suman <b>anomaly score</b> por encima del umbral y lo bloquean con <b>403</b>."],
     resp: ["📤 Response Rules limpia la respuesta", "El origen respondió <b>200</b> filtrando <code>Server: Apache/2.4.49</code>. En el edge se quita ese header y se agregan HSTS y X-Frame-Options antes de entregarla."]
   };
   const INTRO = {
     custom: ["🎯 Capa 1 habilitada: Custom Rules", "Tus propias reglas con la lógica de tu negocio: país, ruta, bot score, headers. Aquí: bloquear bots que entran a <code>/admin</code> desde fuera de MX. Mira la siguiente petición."],
     rate: ["⏱️ Capa 2 habilitada: Rate Limiting", "Limita cuántas peticiones puede hacer una IP o sesión por minuto. Detiene fuerza bruta y abuso aunque cada petición, sola, parezca legítima. Mira la siguiente petición."],
     managed: ["🛡️ Capa 3 habilitada: Managed Ruleset", "Firmas que mantiene y actualiza Cloudflare contra CVEs y exploits conocidos, como <b>php2shell</b>. Tú no escribes estas reglas: llegan solas. Mira la siguiente petición."],
-    owasp: ["📚 Capa 4 habilitada: OWASP Core", "Reglas OWASP CRS que suman un <b>anomaly score</b> y atrapan ataques genéricos u ofuscados (SQLi, XSS) que no tienen firma exacta. Mira la siguiente petición."],
+    owasp: ["📚 Capa 4 habilitada: OWASP Core", "Reglas OWASP CRS que suman un <b>anomaly score</b> y atrapan ataques genéricos o disfrazados (SQLi, XSS) que no tienen firma exacta. Mira la siguiente petición."],
     resp: ["📤 Capa 5 habilitada: Response Rules", "Actúa sobre la <b>respuesta</b> del origen: quita headers que exponen tu stack y agrega headers de seguridad (HSTS, X-Frame-Options). Mira la siguiente petición."]
   };
   const ORDER = ["custom", "rate", "managed", "owasp", "resp"];
