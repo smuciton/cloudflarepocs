@@ -1221,7 +1221,7 @@ function mountManagedScene(root) {
   ];
   const DOTS = 28;
   const tlX = s => 40 + 700 * (s / T);
-  const cfg = { enabled: true };
+  const cfg = { enabled: false };
 
   const rows = RULES.map(([id, name, isNew], i) => `
     <g class="sc-row ${isNew ? "new" : ""}"><rect x="262" y="${106 + i * 23}" width="276" height="19" rx="4"/>
