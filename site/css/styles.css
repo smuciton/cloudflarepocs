@@ -1374,3 +1374,12 @@ td .mono { font-family: var(--font-mono); font-size: 12px; }
 .lab-step > div { min-width: 0; flex: 1; }
 .lab-cmd-box code { min-width: 0; }
 .lab-cmd-box .btn { flex-shrink: 0; }
+/* Labs: pasos colapsables */
+.lab-tools { display: flex; gap: 8px; margin-bottom: 10px; }
+.step-head { display: flex; align-items: center; gap: 10px; width: 100%; padding: 0; background: none; border: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.step-head .step-title { flex: 1; }
+.step-head .chev { font-size: 10px; color: var(--text-faint); transition: transform 0.2s; }
+.lab-step.open .step-head .chev { transform: rotate(90deg); }
+.lab-step .step-body { display: none; margin-top: 4px; }
+.lab-step.open .step-body { display: block; }
+.step-head:hover .step-title { color: var(--orange); }

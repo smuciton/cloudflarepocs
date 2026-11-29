@@ -11,7 +11,8 @@ const state = {
   theme: store.get("poc_theme", "dark"),
   flash: { product: "all", idx: 0, flipped: false },
   quiz: { idx: 0, score: 0, answered: false, picked: -1, done: false, results: [] },
-  lastRun: 0
+  lastRun: 0,
+  labOpen: new Set()
 };
 
 // ── Theme ────────────────────────────────────────────────────────────────────
@@ -416,14 +417,20 @@ function viewLabs(focusId) {
         <p class="muted" style="margin-top:4px"><strong>Requisitos:</strong> ${l.reqs}</p>
         <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:${l.accent}"></div></div>
         <p class="muted" style="margin-bottom:12px">${done}/${l.steps.length} pasos · ${pct}%</p>
+        <div class="lab-tools">
+          <button class="btn btn-sm" data-lab-all="${l.id}" data-open="1">Expandir pasos</button>
+          <button class="btn btn-sm" data-lab-all="${l.id}" data-open="0">Colapsar pasos</button>
+        </div>
         ${l.steps.map((s, i) => `
-          <div class="lab-step ${prog[i] ? "done" : ""}">
+          <div class="lab-step ${prog[i] ? "done" : ""} ${state.labOpen.has(`${l.id}-${i}`) ? "open" : ""}" data-lkey="${l.id}-${i}">
             <input type="checkbox" data-lab="${l.id}" data-step="${i}" ${prog[i] ? "checked" : ""} />
             <div>
-              <div class="step-title">${i + 1}. ${s.title}</div>
-              <div class="step-desc">${s.desc}</div>
-              ${labStepExtras(s)}
-              <div class="step-note">🎤 ${s.note}</div>
+              <button class="step-head" data-ltoggle="${l.id}-${i}"><span class="step-title">${i + 1}. ${s.title}</span><span class="chev">▶</span></button>
+              <div class="step-body">
+                <div class="step-desc">${s.desc}</div>
+                ${labStepExtras(s)}
+                <div class="step-note">🎤 ${s.note}</div>
+              </div>
             </div>
           </div>`).join("")}
         <button class="btn btn-sm" data-reset-lab="${l.id}">Reiniciar</button>
@@ -1126,6 +1133,16 @@ function wire(r, arg) {
   }
 
   if (r === "labs") {
+    const setOpen = (el, open) => {
+      el.classList.toggle("open", open);
+      state.labOpen[open ? "add" : "delete"](el.dataset.lkey);
+    };
+    $$("[data-ltoggle]").forEach(b => b.addEventListener("click", () => {
+      const el = b.closest(".lab-step");
+      setOpen(el, !el.classList.contains("open"));
+    }));
+    $$("[data-lab-all]").forEach(b => b.addEventListener("click", () =>
+      $$(`#${b.dataset.labAll} .lab-step`).forEach(el => setOpen(el, b.dataset.open === "1"))));
     $$("[data-copy]").forEach(b => b.addEventListener("click", () => {
       navigator.clipboard?.writeText(b.dataset.copy);
       b.textContent = "¡Copiado!";
