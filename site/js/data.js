@@ -666,6 +666,23 @@ const LABS = [
           { label: "Otra ruta no se ve afectada", cmd: "curl -sI https://acmecorp.cloudflarepocs.com/", expect: "<code>HTTP/2 200</code>" }
         ],
         note: "Muestra el evento en Security Events (acción Managed Challenge) y el contador <i>Total requests matched</i> de la regla. Pregunta clave: ¿por qué challenge y no block? Porque así no pierdes a los clientes reales." },
+      { title: "Crear y validar una rate limiting rule en /services/safes/",
+        desc: "En <b>Security → WAF → Rate limiting rules</b>, crea una regla con esta configuración:",
+        config: [
+          ["Rule name", "Rate limiting rules"],
+          ["Cuando coincida", "Field <b>URI Path</b> · Operator <b>contains</b> · Value <code>/services/safes/</code>"],
+          ["Expresión", "<code>(http.request.uri.path contains \"/services/safes/\")</code>"],
+          ["Contar por", "<b>IP</b> · ✔ <i>Also apply rate limiting to cached assets</i>"],
+          ["Límite", "Más de <b>5 requests</b> por <b>1 minute</b>"],
+          ["Acción", "<b>Block</b> · respuesta <i>Default Cloudflare rate limiting response</i> · código <b>429</b>"],
+          ["Comportamiento", "<b>Block for the selected duration</b> · Duration <b>1 minute</b>"],
+          ["Orden / Estado", "<b>First</b> · <b>Active</b>"]
+        ],
+        usecase: "Un endpoint sensible, como <code>/services/safes/</code>, es llamado en bucle por scripts: scraping de información, enumeración o fuerza bruta que satura el origen. La regla cuenta las peticiones de cada IP: un usuario normal nunca llega a 5 por minuto, pero un script sí, y en cuanto pasa el límite recibe <b>429</b> durante 1 minuto sin que esas peticiones lleguen a tu servidor. Al marcar <i>cached assets</i>, el límite aplica aunque la respuesta venga de la caché.",
+        cmds: [
+          { label: "Lanza 10 peticiones seguidas desde la misma IP", cmd: 'for i in {1..10}; do curl -svo /dev/null "https://acmecorp.cloudflarepocs.com/services/safes/" 2>&1 | grep "< HTTP.* "; done', expect: "Las primeras 5 responden <code>&lt; HTTP/2 200</code> (o el código normal de la ruta) y desde la 6ª <code>&lt; HTTP/2 429</code>. Si lo repites después de 1 minuto, el contador se reinicia y vuelven a pasar 5." }
+        ],
+        note: "En la regla, muestra <i>Requests over the limit</i> y en Security Events los eventos con acción Block · 429. El contador es por data center y aproximado: puede dejar pasar alguna petición extra antes del primer 429." },
       { title: "Revisar la regla del Managed Ruleset", desc: "En Security → WAF, muestra el Cloudflare Managed Ruleset activo.", note: "Menciona que se actualiza solo ante zero-days." },
       { title: "Ejecutar una prueba desde Pruebas de seguridad", desc: "Lanza la prueba de XSS reflejado contra el destino de demo y captura el Ray ID.", note: "La cadena de prueba es la estándar de la documentación de Cloudflare." },
       { title: "Encontrar el evento en Security Events", desc: "Filtra por Ray ID y muestra regla, acción y score.", note: "Este es el momento 'wow': el evento aparece en segundos." },
