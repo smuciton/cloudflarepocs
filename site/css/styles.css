@@ -1369,3 +1369,8 @@ td .mono { font-family: var(--font-mono); font-size: 12px; }
 .lab-learn { display: inline-block; margin-top: 8px; font-size: 12px; }
 [data-theme="light"] .lab-cmd-box { background: #111827; }
 @media (max-width: 760px) { .lab-compare { grid-template-columns: 1fr; } }
+.lab-out { margin: 4px 0 0; padding: 8px 10px; border-radius: 6px; background: #0B0B0F; border: 1px solid var(--border); border-top: none; font: 11.5px/1.55 var(--font-mono); color: #CBD5E1; max-height: 190px; overflow: auto; }
+[data-theme="light"] .lab-out { background: #111827; }
+.lab-step > div { min-width: 0; flex: 1; }
+.lab-cmd-box code { min-width: 0; }
+.lab-cmd-box .btn { flex-shrink: 0; }

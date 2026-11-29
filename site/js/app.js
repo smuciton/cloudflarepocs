@@ -395,6 +395,7 @@ function labStepExtras(s) {
     ${s.cmds ? `<div class="lab-cmds">${s.cmds.map(c => `
       <div class="lab-cmd"><span class="lab-cmd-l">${c.label}</span>
         <div class="lab-cmd-box"><code>${esc(c.cmd)}</code><button class="btn btn-sm" data-copy="${esc(c.cmd)}">Copiar</button></div>
+        ${c.output ? `<pre class="lab-out">${esc(c.output)}</pre>` : ""}
         <span class="lab-cmd-e">✔ Esperado: ${c.expect}</span></div>`).join("")}</div>` : ""}
     ${learn ? `<a class="lc-chip lc-chip-concept lab-learn" href="#/learning/${learn.id}">📘 ${learn.icon} ${learn.title}</a>` : ""}`;
 }
