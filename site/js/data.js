@@ -629,10 +629,43 @@ const LABS = [
     title: "WAF: del ataque al bloqueo",
     product: "waf",
     accent: "#F6821F",
-    goal: "Mostrar en vivo cómo el WAF detecta y bloquea un ataque, y encontrar el evento por su Ray ID.",
-    reqs: "Un hostname propio detrás de Cloudflare con el Managed Ruleset desplegado.",
+    goal: "Poner <code>acmecorp.cloudflarepocs.com</code> detrás de Cloudflare, comprobar que funciona como reverse proxy, crear una custom rule y ver cómo el WAF bloquea un ataque y registra el evento por su Ray ID.",
+    reqs: "La zona <code>cloudflarepocs.com</code> en Cloudflare con el registro <code>acmecorp</code> (A → 34.174.4.16), el Managed Ruleset desplegado y una terminal con <code>dig</code> y <code>curl</code>.",
     steps: [
-      { title: "Ver el sitio de demo normal", desc: "Abre el hostname protegido en el navegador y confirma que responde 200.", note: "Presentador: explica que el tráfico ya pasa por el edge de Cloudflare." },
+      { title: "Activar el proxy de Cloudflare: de DNS only a Proxied",
+        desc: "En <b>DNS → Records</b>, edita el registro <code>acmecorp.cloudflarepocs.com</code> (tipo A → <code>34.174.4.16</code>) y cambia <b>Proxy status</b> de <b>DNS only</b> (nube gris) a <b>Proxied</b> (nube naranja). Guarda.",
+        compare: {
+          before: { label: "⚪ DNS only · sin protección", items: ["El DNS responde la IP real del servidor: <code>34.174.4.16</code>", "El tráfico va directo al origen: sin WAF, caché ni protección DDoS", "Cualquiera que conozca la IP puede atacar el servidor"] },
+          after: { label: "🟠 Proxied · reverse proxy", items: ["El DNS responde IPs anycast de Cloudflare", "Todo el tráfico pasa por el edge: aplican WAF, caché y DDoS", "La IP <code>34.174.4.16</code> queda oculta"] }
+        },
+        learn: "dnsproxy",
+        note: "Es un solo clic y no requiere cambios en el servidor. Desde este momento Cloudflare es el reverse proxy del sitio." },
+      { title: "Validar que el tráfico ya pasa por Cloudflare",
+        desc: "Abre <code>https://acmecorp.cloudflarepocs.com</code> en el navegador y confirma que carga. Luego compruébalo desde la terminal:",
+        cmds: [
+          { label: "¿Qué IP responde el DNS?", cmd: "dig +short acmecorp.cloudflarepocs.com", expect: "Antes: <code>34.174.4.16</code> · Ahora: IPs de Cloudflare (por ejemplo <code>104.21.x.x</code> o <code>172.67.x.x</code>)" },
+          { label: "¿Quién responde la petición?", cmd: "curl -sI https://acmecorp.cloudflarepocs.com", expect: "Headers <code>server: cloudflare</code> y <code>cf-ray: …</code>" },
+          { label: "¿A qué IP se conecta curl?", cmd: "curl -sv -o /dev/null https://acmecorp.cloudflarepocs.com 2>&1 | grep -i connected", expect: "<code>Connected to acmecorp.cloudflarepocs.com (IP de Cloudflare)</code>, no <code>34.174.4.16</code>" }
+        ],
+        learn: "proxy",
+        note: "Si <code>dig</code> todavía muestra la IP real, espera unos minutos a que expire el TTL en tu resolver. Puedes comparar las IPs contra la lista pública en cloudflare.com/ips." },
+      { title: "Crear y validar una custom rule: Challenge Contact Requests",
+        desc: "En <b>Security → WAF → Custom rules</b>, crea una regla con esta configuración:",
+        config: [
+          ["Rule name", "Challenge Contact Requests"],
+          ["Cuando coincida", "Field <b>URI Path</b> · Operator <b>equals</b> · Value <code>/contact/</code>"],
+          ["Expresión", "<code>(http.request.uri.path eq \"/contact/\")</code>"],
+          ["Acción", "<b>Managed Challenge</b>"],
+          ["Orden", "<b>First</b>: se evalúa antes que las demás custom rules"],
+          ["Estado", "<b>Active</b> (por defecto aparece en Disabled: cámbialo antes de guardar)"]
+        ],
+        usecase: "El formulario de contacto recibe spam y envíos automáticos de bots. Con <b>Managed Challenge</b>, Cloudflare evalúa las señales del visitante: a una persona normalmente la deja pasar sin fricción (o con un clic), mientras que un bot o script no puede resolverlo. No hay que tocar el formulario ni agregar un CAPTCHA en el código, y el resto del sitio no se ve afectado.",
+        cmds: [
+          { label: "En el navegador", cmd: "https://acmecorp.cloudflarepocs.com/contact/", expect: "Aparece la verificación de Cloudflare y luego la página de contacto" },
+          { label: "Desde un script (no resuelve el challenge)", cmd: "curl -sI https://acmecorp.cloudflarepocs.com/contact/", expect: "<code>HTTP/2 403</code> con el header <code>cf-mitigated: challenge</code>" },
+          { label: "Otra ruta no se ve afectada", cmd: "curl -sI https://acmecorp.cloudflarepocs.com/", expect: "<code>HTTP/2 200</code>" }
+        ],
+        note: "Muestra el evento en Security Events (acción Managed Challenge) y el contador <i>Total requests matched</i> de la regla. Pregunta clave: ¿por qué challenge y no block? Porque así no pierdes a los clientes reales." },
       { title: "Revisar la regla del Managed Ruleset", desc: "En Security → WAF, muestra el Cloudflare Managed Ruleset activo.", note: "Menciona que se actualiza solo ante zero-days." },
       { title: "Ejecutar una prueba desde Pruebas de seguridad", desc: "Lanza la prueba de XSS reflejado contra el destino de demo y captura el Ray ID.", note: "La cadena de prueba es la estándar de la documentación de Cloudflare." },
       { title: "Encontrar el evento en Security Events", desc: "Filtra por Ray ID y muestra regla, acción y score.", note: "Este es el momento 'wow': el evento aparece en segundos." },

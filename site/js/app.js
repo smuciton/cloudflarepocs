@@ -385,6 +385,20 @@ function labProgress(id, steps) {
   return all[id] || steps.map(() => false);
 }
 
+function labStepExtras(s) {
+  const learn = s.learn && LEARNING.concepts.find(c => c.id === s.learn);
+  return `
+    ${s.compare ? `<div class="lab-compare">${["before", "after"].map(k => `
+      <div class="lab-cmp ${k}"><b>${s.compare[k].label}</b><ul>${s.compare[k].items.map(i => `<li>${i}</li>`).join("")}</ul></div>`).join("")}</div>` : ""}
+    ${s.config ? `<table class="lab-config">${s.config.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join("")}</table>` : ""}
+    ${s.usecase ? `<div class="lab-usecase"><b>🧩 Caso de uso</b><p>${s.usecase}</p></div>` : ""}
+    ${s.cmds ? `<div class="lab-cmds">${s.cmds.map(c => `
+      <div class="lab-cmd"><span class="lab-cmd-l">${c.label}</span>
+        <div class="lab-cmd-box"><code>${esc(c.cmd)}</code><button class="btn btn-sm" data-copy="${esc(c.cmd)}">Copiar</button></div>
+        <span class="lab-cmd-e">✔ Esperado: ${c.expect}</span></div>`).join("")}</div>` : ""}
+    ${learn ? `<a class="lc-chip lc-chip-concept lab-learn" href="#/learning/${learn.id}">📘 ${learn.icon} ${learn.title}</a>` : ""}`;
+}
+
 function viewLabs(focusId) {
   return `
     <h2 class="page-title">Hands-on Labs</h2>
@@ -407,6 +421,7 @@ function viewLabs(focusId) {
             <div>
               <div class="step-title">${i + 1}. ${s.title}</div>
               <div class="step-desc">${s.desc}</div>
+              ${labStepExtras(s)}
               <div class="step-note">🎤 ${s.note}</div>
             </div>
           </div>`).join("")}
@@ -1110,6 +1125,11 @@ function wire(r, arg) {
   }
 
   if (r === "labs") {
+    $$("[data-copy]").forEach(b => b.addEventListener("click", () => {
+      navigator.clipboard?.writeText(b.dataset.copy);
+      b.textContent = "¡Copiado!";
+      setTimeout(() => (b.textContent = "Copiar"), 1500);
+    }));
     $$("input[data-lab]").forEach(c => c.addEventListener("change", () => {
       const all = store.get("poc_labs", {});
       const lab = LABS.find(l => l.id === c.dataset.lab);
