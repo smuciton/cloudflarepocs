@@ -910,7 +910,38 @@ const LEARN = {
     }
   },
   bots: {
-    analogy: "Es como el detector de metales del aeropuerto: no detiene a todas las personas — solo a las que traen algo que no deberían. Y a los bots 'buenos' (Googlebot) les da un pase VIP verificado.",
+    features: [
+      { icon: "🎯", name: "Bot Score (machine learning)", blurb: "Cada petición recibe un score de 1 a 99 según qué tan probable es que sea un bot.",
+        detail: "El modelo se entrena con el tráfico de toda la red de Cloudflare. <b>1</b> = automatizado con certeza, <b>2–29</b> = probablemente automatizado, <b>30–99</b> = probablemente humano. Lo usas en reglas con el campo <code>cf.bot_management.score</code> para bloquear, desafiar o solo registrar.",
+        useCase: {
+          problem: "Una tienda en línea sufre <b>credential stuffing</b> en <code>/login</code> y bots que apartan inventario en lanzamientos; los usuarios reales se quedan sin producto.",
+          fix: "Regla: <code>cf.bot_management.score lt 30 and not cf.bot_management.verified_bot</code> en <code>/login</code> y <code>/checkout</code> → <b>Managed Challenge</b>.",
+          result: "Los bots se frenan en el edge y los compradores reales pasan sin CAPTCHA." } },
+      { icon: "✅", name: "Verified bots", blurb: "Identifica la automatización legítima: buscadores, monitoreo, pagos.",
+        detail: "Cloudflare verifica bots conocidos (Googlebot, Bingbot, monitoreos de uptime, procesadores de pago) y los marca con <code>cf.bot_management.verified_bot</code> y <code>cf.verified_bot_category</code>, para que tus reglas no los bloqueen por error.",
+        useCase: {
+          problem: "Al endurecer las reglas contra bots, el equipo de marketing ve que el sitio <b>cae en Google</b>: también bloquearon a Googlebot.",
+          fix: "Excluir de las reglas a los <b>verified bots</b> de categoría <i>Search Engine Crawler</i> y bloquear solo la automatización no verificada.",
+          result: "El SEO se mantiene y los scrapers falsos que se hacen pasar por Googlebot (user-agent falso) siguen bloqueados." } },
+      { icon: "🧩", name: "Challenges y Turnstile", blurb: "Verifica humanos sin rompecabezas molestos.",
+        detail: "<b>Managed Challenge</b> decide por ti qué tan fuerte verificar a cada visitante. <b>Turnstile</b> es la alternativa gratuita al CAPTCHA para tus formularios: valida con señales del navegador, sin pedirle al usuario que identifique semáforos.",
+        useCase: {
+          problem: "El formulario de registro se llena de <b>cuentas falsas</b> creadas por scripts; el CAPTCHA tradicional espanta a los usuarios reales.",
+          fix: "Agregar el widget de <b>Turnstile</b> al formulario y validar el token en el backend.",
+          result: "Se cortan los registros automáticos y la conversión de usuarios reales no cae." } },
+      { icon: "🧬", name: "Fingerprints JA3 / JA4", blurb: "Identifica al cliente por cómo negocia TLS, no por su IP.",
+        detail: "El fingerprint TLS (<code>cf.bot_management.ja3_hash</code>, <code>cf.bot_management.ja4</code>) se mantiene aunque el atacante rote IPs o user-agents. Sirve para reglas y para contar en rate limiting.",
+        useCase: {
+          problem: "Un scraper copia el catálogo y los precios todos los días rotando <b>miles de IPs residenciales</b>; bloquear IPs no sirve.",
+          fix: "Identificar en Security Analytics su fingerprint <b>JA4</b> y crear una regla que lo bloquee o limite.",
+          result: "Se detiene el scraping aunque cambie de IP, sin afectar a los clientes reales." } },
+      { icon: "🤖", name: "Control de bots de IA", blurb: "Decide qué crawlers de IA pueden leer tu contenido.",
+        detail: "Con <b>AI Crawl Control</b> y la opción de bloquear AI scrapers, ves qué crawlers de IA visitan tu sitio y permites o bloqueas cada uno, sin escribir reglas a mano.",
+        useCase: {
+          problem: "Un medio digital descubre que crawlers de IA <b>descargan todos sus artículos</b> para entrenar modelos, generando carga y sin acuerdo de uso.",
+          fix: "Activar el bloqueo de AI scrapers y permitir solo a los crawlers con los que tiene acuerdo.",
+          result: "Recupera el control de su contenido y reduce el tráfico que no le genera valor." } }
+    ],
     how: "Bot Management puntúa cada request de 1 a 99 con machine learning entrenado en toda la red de Cloudflare. Combina esa señal con verified bots (automatización legítima identificada) para que permitas lo bueno y desafíes lo malo — sin captchas para los humanos.",
     diagram: {
       type: "flow",
@@ -934,7 +965,44 @@ const LEARN = {
     }
   },
   api: {
-    analogy: "Es como un contrato notariado: si la petición no está literalmente escrita en el acuerdo (tu esquema OpenAPI), ni siquiera se considera — se rechaza en la puerta.",
+    features: [
+      { icon: "🔎", name: "API Discovery", blurb: "Descubre los endpoints de tu API a partir del tráfico real.",
+        detail: "Con machine learning sobre el tráfico, API Shield arma el inventario de endpoints (método + ruta), incluso los que nadie documentó. Puedes agregarlos a Endpoint Management con un clic.",
+        useCase: {
+          problem: "El equipo de seguridad no sabe cuántas APIs expone la empresa: hay <b>shadow APIs</b> de versiones viejas que nadie mantiene.",
+          fix: "Activar <b>API Discovery</b> y revisar los endpoints encontrados que no están en la documentación.",
+          result: "Inventario real de la superficie de ataque y endpoints olvidados detectados para cerrarlos o protegerlos." } },
+      { icon: "📜", name: "Schema Validation", blurb: "Solo pasa lo que tu esquema OpenAPI declara.",
+        detail: "Subes (o aprendes) el esquema <b>OpenAPI v3</b> y Cloudflare valida método, ruta, parámetros y tipos de cada petición. Es un modelo de <b>seguridad positiva</b>: lo que no está declarado se bloquea o registra.",
+        useCase: {
+          problem: "Un atacante agrega campos extra a <code>POST /v1/users</code> (como <code>\"role\":\"admin\"</code>) para escalar privilegios (<b>mass assignment</b>).",
+          fix: "Cargar el esquema OpenAPI y activar <b>Schema Validation</b> en modo block para ese endpoint.",
+          result: "Las peticiones que no cumplen el contrato de la API se rechazan en el edge, antes de llegar al backend." } },
+      { icon: "🪪", name: "JWT Validation", blurb: "Valida los tokens de acceso antes de que lleguen a tu API.",
+        detail: "Configuras las llaves públicas de tu proveedor de identidad y Cloudflare verifica la firma y la vigencia del <b>JSON Web Token</b> en cada petición.",
+        useCase: {
+          problem: "La API recibe peticiones con <b>tokens vencidos o falsificados</b> que consumen recursos del backend para rechazarlas.",
+          fix: "Activar <b>JWT Validation</b> con las llaves del IdP y bloquear tokens inválidos o ausentes.",
+          result: "Solo llegan al origen peticiones con tokens válidos, y el backend se libera de esa carga." } },
+      { icon: "🔐", name: "mTLS", blurb: "Autentica al cliente con un certificado, no solo con un token.",
+        detail: "Emites certificados de cliente con la CA de Cloudflare y exiges <b>mutual TLS</b> en hosts o endpoints específicos. Si el cliente no presenta un certificado válido, no pasa.",
+        useCase: {
+          problem: "Una API B2B o de dispositivos IoT solo debería aceptar a <b>clientes conocidos</b>, pero hoy cualquiera con la URL puede intentar llamarla.",
+          fix: "Emitir certificados de cliente para partners o dispositivos y exigir <b>mTLS</b> en ese hostname.",
+          result: "Solo los clientes con certificado válido se conectan; el resto se rechaza en el handshake." } },
+      { icon: "🔁", name: "Sequence Analytics y Mitigation", blurb: "Detecta y bloquea llamadas fuera del orden esperado.",
+        detail: "Aprende las secuencias normales de llamadas (por ejemplo <i>login → carrito → pago</i>) por sesión y permite crear reglas que bloqueen a quien se salta pasos.",
+        useCase: {
+          problem: "Bots llaman directo a <code>/v1/checkout</code> o <code>/v1/coupon</code> <b>sin pasar por los pasos previos</b>, para abusar de cupones o probar tarjetas.",
+          fix: "Revisar las secuencias en <b>Sequence Analytics</b> y crear una regla de <b>Sequence Mitigation</b> que exija el paso anterior.",
+          result: "Se bloquea la lógica de abuso que un WAF tradicional no ve, porque cada petición por separado parece válida." } },
+      { icon: "📊", name: "Volumetric Abuse Detection", blurb: "Recomienda límites por endpoint y por sesión.",
+        detail: "Analiza el comportamiento de cada sesión por endpoint y sugiere umbrales de <b>rate limiting</b> realistas para cada uno, en lugar de un número genérico para toda la API.",
+        useCase: {
+          problem: "Un atacante enumera <code>/v1/orders/{id}</code> probando IDs seguidos, pero un límite global no lo detecta porque cada endpoint tiene tráfico distinto.",
+          fix: "Aplicar la recomendación de <b>Volumetric Abuse Detection</b> para ese endpoint como regla de rate limiting por sesión.",
+          result: "Se frena la enumeración sin afectar a los usuarios normales de ese endpoint." } }
+    ],
     how: "API Shield descubre tus endpoints reales observando el tráfico, subes tu esquema OpenAPI v3 y a partir de ahí opera un modelo de seguridad positiva: solo pasa lo que la API declara. Sequence Analytics aprende el orden esperado de llamadas y mTLS autentica clientes por certificado.",
     diagram: {
       type: "flow",
@@ -957,7 +1025,41 @@ const LEARN = {
     }
   },
   ddos: {
-    analogy: "Es como un muro de contención infinito: el tsunami no golpea una sola muralla — golpea cientos a la vez, en el borde de la red, y ninguna se desborda.",
+    features: [
+      { icon: "🛡️", name: "HTTP DDoS Attack Protection", blurb: "Mitigación L7 autónoma y always-on, sin configuración.",
+        detail: "Un managed ruleset que detecta y mitiga ataques HTTP en cada data center. Está activo por defecto en todos los planes; puedes ajustar la <b>sensibilidad</b> y la <b>acción</b> por regla si lo necesitas.",
+        useCase: {
+          problem: "Un sitio de noticias recibe un <b>flood HTTP</b> de millones de peticiones por segundo durante una elección y el origen se cae.",
+          fix: "Nada que activar: con el registro en <b>Proxied</b>, el HTTP DDoS Attack Protection mitiga el ataque en el edge.",
+          result: "El sitio sigue en línea y no hay cobro por el tráfico de ataque mitigado." },
+        realCase: {
+          text: "Octubre 2023: Cloudflare mitigó ataques <b>HTTP/2 Rapid Reset</b> (CVE-2023-44487) de más de 201 millones de peticiones por segundo, en coordinación con Google y AWS, antes de que se publicara la vulnerabilidad.",
+          link: { label: "Blog de Cloudflare · HTTP/2 Rapid Reset", url: "https://blog.cloudflare.com/technical-breakdown-http2-rapid-reset-ddos-attack/" } } },
+      { icon: "📈", name: "Adaptive DDoS Protection", blurb: "Aprende tu tráfico normal y detecta desviaciones.",
+        detail: "Construye un perfil de tu tráfico (ubicaciones, user agents, errores del origen) y detecta ataques que se parecen al tráfico legítimo, más allá de las firmas genéricas.",
+        useCase: {
+          problem: "Un ataque <b>low-and-slow</b> usa navegadores reales desde países donde la empresa nunca tiene usuarios, y pasa por debajo de los umbrales genéricos.",
+          fix: "Activar las reglas de <b>Adaptive DDoS Protection</b> por ubicación y por errores del origen.",
+          result: "El ataque se detecta porque se sale del perfil normal del sitio, no por volumen." } },
+      { icon: "🌐", name: "Red anycast global", blurb: "El ataque se reparte entre cientos de data centers.",
+        detail: "Como todos los data centers anuncian las mismas IPs, el tráfico de un botnet se distribuye en toda la red de Cloudflare y cada PoP mitiga localmente su parte, sin un punto central que se sature.",
+        useCase: {
+          problem: "Un banco recibe ataques que superan con creces la capacidad de su enlace y de sus equipos anti-DDoS on-premise.",
+          fix: "Poner sus aplicaciones detrás de Cloudflare (y su red con <b>Magic Transit</b>) para absorber el ataque en el edge.",
+          result: "El ataque nunca llega al enlace del banco: se diluye en la capacidad global de la red." } },
+      { icon: "🚨", name: "Under Attack Mode", blurb: "El botón de emergencia: desafía a todos los visitantes.",
+        detail: "Al activarlo, Cloudflare presenta un challenge a cada visitante antes de dejarlo pasar. Es una medida temporal para ataques que todavía no se mitigan solos.",
+        useCase: {
+          problem: "Durante un ataque nuevo, el equipo necesita <b>ganar tiempo</b> mientras analiza el tráfico.",
+          fix: "Activar <b>Under Attack Mode</b> en la zona (o solo en una ruta con una configuration rule) y desactivarlo al terminar.",
+          result: "Los bots no pasan el challenge y los usuarios reales entran tras una breve verificación." } },
+      { icon: "🔔", name: "Alertas y analytics de DDoS", blurb: "Te enteras del ataque y ves qué se mitigó.",
+        detail: "Notificaciones de <b>HTTP DDoS Attack Alert</b> por correo, webhook o PagerDuty, y en Security Analytics el detalle del ataque: tamaño, origen y regla que lo mitigó.",
+        useCase: {
+          problem: "El NOC se entera de los ataques por las quejas de los usuarios, horas después.",
+          fix: "Configurar las alertas de DDoS hacia el webhook del NOC o PagerDuty.",
+          result: "El equipo sabe en minutos que hubo un ataque, cuánto duró y que ya fue mitigado." } }
+    ],
     how: "La mitigación DDoS es autónoma y always-on: cada PoP de Cloudflare detecta y absorbe ataques L3/L4/L7 sin configuración ni ventanas de exposición. La capacidad agregada de la red supera los mayores ataques registrados, y no hay cobro por tráfico mitigado.",
     diagram: {
       type: "flow",
@@ -981,8 +1083,37 @@ const LEARN = {
     }
   },
   ratelimit: {
+    features: [
+      { icon: "🎯", name: "Contar por características", blurb: "Decide quién es \"el mismo cliente\": IP, sesión, ASN, JA4…",
+        detail: "El contador se agrupa por las características que elijas: <b>IP</b>, país, ASN, un header, una cookie de sesión, el fingerprint <b>JA3/JA4</b> o combinaciones. Así limitas por usuario real, no solo por IP.",
+        useCase: {
+          problem: "Una app móvil tiene a miles de usuarios detrás de la <b>misma IP</b> de su operador (CGNAT); limitar por IP bloquearía a todos.",
+          fix: "Contar por el header de sesión o el <b>API key</b> del usuario en lugar de por IP.",
+          result: "Cada usuario tiene su propio límite y un abusador no afecta a los demás." },
+        scene: "ratelimit" },
+      { icon: "🧮", name: "Expresión de conteo personalizada", blurb: "Cuenta solo lo que importa, por ejemplo los logins fallidos.",
+        detail: "Con <i>Use custom counting expression</i> la regla puede contar solo ciertas peticiones o respuestas, por ejemplo las que el origen responde con <b>401</b>.",
+        useCase: {
+          problem: "Quieres frenar la fuerza bruta en <code>/login</code> sin castigar a quien entra bien a la primera.",
+          fix: "Contar solo las respuestas <code>http.response.code eq 401</code> y bloquear al pasar de 5 en 1 minuto.",
+          result: "Los usuarios que aciertan su contraseña nunca suman al contador; los atacantes sí." },
+        scene: "ratelimit" },
+      { icon: "🎚️", name: "Acciones y comportamiento", blurb: "Block por un tiempo, throttle o challenge.",
+        detail: "Al superar el umbral puedes <b>bloquear durante un tiempo</b> (mitigation timeout), hacer <b>throttle</b> (solo bloquear lo que excede la tasa), aplicar <b>Managed Challenge</b> o devolver una respuesta personalizada con código 429.",
+        useCase: {
+          problem: "Un endpoint público de búsqueda recibe picos de un partner que manda más peticiones de las acordadas, pero no quieres cortarlo por completo.",
+          fix: "Usar <b>Throttle requests over the maximum configured rate</b> en lugar de bloquear por un tiempo.",
+          result: "El partner sigue funcionando dentro de su cuota y solo se descarta el exceso." },
+        scene: "ratelimit" },
+      { icon: "🧠", name: "Rate limiting por complejidad", blurb: "Cada petición cuesta según su peso, no todas valen 1.",
+        detail: "Con Advanced Rate Limiting, el origen indica en un header el costo de cada petición y Cloudflare suma esos puntos por cliente en lugar de contar peticiones.",
+        useCase: {
+          problem: "Una API <b>GraphQL</b> recibe pocas peticiones, pero algunas consultas son tan pesadas que tumban la base de datos.",
+          fix: "Que el origen devuelva el costo de cada query en un header y limitar por <b>complejidad acumulada</b>.",
+          result: "Se frenan las consultas abusivas aunque sean pocas, y las ligeras siguen pasando." },
+        scene: "ratelimit" }
+    ],
     scene: "ratelimit",
-    analogy: "Es como la fila de una taquilla: cada persona puede comprar un número limitado de boletos por minuto. Quien intenta comprar de más, simplemente espera fuera.",
     how: "Rate Limiting cuenta peticiones por las características que definas — IP, sesión, ASN, JA3/JA4, header — y aplica la acción configurada (block, challenge, log) cuando se supera el umbral. Es la herramienta contra fuerza bruta, abuso de API y scraping agresivo.",
     diagram: {
       type: "flow",
@@ -1005,7 +1136,38 @@ const LEARN = {
     }
   },
   pageshield: {
-    analogy: "Es como el circuito de cámaras dentro de tu tienda: el WAF vigila la puerta, pero Page Shield vigila lo que pasa adentro — lo que hacen los 'empleados' (scripts de terceros) una vez que ya entraron.",
+    features: [
+      { icon: "📜", name: "Script Monitor", blurb: "Inventario de todos los JavaScript que corren en tus páginas.",
+        detail: "Registra cada script que cargan tus páginas, propio o de terceros, y te avisa cuando aparece uno nuevo o cambia uno existente.",
+        useCase: {
+          problem: "El equipo de marketing agrega etiquetas de analytics y chat sin avisar; seguridad <b>no sabe qué código corre</b> en el checkout.",
+          fix: "Activar Page Shield y revisar el <b>Script Monitor</b> de las páginas de pago.",
+          result: "Inventario completo y alertas cuando aparece un script nuevo en páginas sensibles." } },
+      { icon: "🔗", name: "Connection Monitor", blurb: "A qué dominios envían datos esos scripts.",
+        detail: "Muestra las conexiones salientes que hacen los scripts desde el navegador de tus clientes, para detectar envíos de datos a dominios desconocidos.",
+        useCase: {
+          problem: "Un script de terceros comprometido podría <b>mandar datos de tarjetas</b> a un dominio del atacante, y el WAF no lo ve porque ocurre en el navegador.",
+          fix: "Revisar el <b>Connection Monitor</b> y alertar sobre destinos nuevos.",
+          result: "Se detecta la exfiltración aunque ocurra fuera de tu servidor." } },
+      { icon: "🧪", name: "Detección de scripts maliciosos", blurb: "Machine learning e inteligencia de amenazas contra Magecart.",
+        detail: "Analiza el código de los scripts con machine learning y listas de amenazas para detectar <b>skimmers tipo Magecart</b>, crypto-miners o dominios maliciosos, y te alerta.",
+        useCase: {
+          problem: "Una librería de terceros que usa tu checkout es comprometida e inyecta un <b>skimmer</b> que copia los datos de tarjeta.",
+          fix: "Recibir la alerta de script malicioso de Page Shield y bloquearlo con una policy.",
+          result: "Se corta el robo de tarjetas en cuanto el script cambia, no meses después." } },
+      { icon: "🍪", name: "Cookie Monitor", blurb: "Qué cookies crean tus páginas y con qué atributos.",
+        detail: "Lista las cookies propias y de terceros que se crean en tus páginas, con atributos como <code>Secure</code>, <code>HttpOnly</code> y <code>SameSite</code>.",
+        useCase: {
+          problem: "El área legal necesita saber qué cookies se instalan en el sitio para cumplir con la política de privacidad.",
+          fix: "Usar el <b>Cookie Monitor</b> como inventario de cookies y atributos.",
+          result: "Visibilidad para compliance de privacidad sin auditar página por página." } },
+      { icon: "🚫", name: "Policies (allowlist de scripts)", blurb: "Solo corren los scripts y destinos que tú apruebas.",
+        detail: "Crea políticas de <b>seguridad positiva</b> basadas en Content Security Policy: defines qué scripts y conexiones están permitidos y el resto se bloquea o se reporta.",
+        useCase: {
+          problem: "Para cumplir <b>PCI DSS 4.0</b> (requisitos 6.4.3 y 11.6.1) hay que autorizar y monitorear los scripts de las páginas de pago.",
+          fix: "Crear una policy de Page Shield que permita solo los scripts aprobados en el checkout y usar los reportes como evidencia.",
+          result: "Cumplimiento de PCI DSS y bloqueo de cualquier script no autorizado." } }
+    ],
     how: "Tu página carga scripts de terceros (analytics, chat, ads) directo en el navegador del cliente — donde el WAF no puede ver. Page Shield inventaría cada script y conexión saliente, detecta comportamiento tipo Magecart (skimming de datos) y te permite bloquear scripts comprometidos.",
     diagram: {
       type: "client",
@@ -1031,7 +1193,44 @@ const LEARN = {
     }
   },
   ssl: {
-    analogy: "Es como mandar una carta dentro de una caja fuerte en vez de una postal: cualquiera que la intercepte en el camino solo ve metal — el contenido solo lo abre quien tiene la llave.",
+    features: [
+      { icon: "🔒", name: "Universal SSL", blurb: "Certificados gratis, emitidos y renovados solos.",
+        detail: "Al agregar tu dominio, Cloudflare emite un certificado de edge para el apex y el primer nivel de subdominios, y lo renueva automáticamente. Disponible en todos los planes.",
+        useCase: {
+          problem: "El sitio se cae cada año porque alguien <b>olvida renovar el certificado</b>.",
+          fix: "Usar el certificado de <b>Universal SSL</b> en el edge.",
+          result: "HTTPS siempre vigente, sin tareas manuales de renovación." } },
+      { icon: "📜", name: "Advanced Certificate Manager", blurb: "Control fino: CA, vigencia, hostnames y Total TLS.",
+        detail: "Elige la autoridad certificadora y la vigencia, cubre hostnames de varios niveles y activa <b>Total TLS</b> para emitir certificados automáticamente a cualquier subdominio proxied.",
+        useCase: {
+          problem: "Una empresa usa subdominios como <code>api.dev.ejemplo.com</code>, que Universal SSL no cubre.",
+          fix: "Activar <b>Advanced Certificate Manager</b> con Total TLS.",
+          result: "Todos los subdominios proxied quedan cubiertos con certificados automáticos." } },
+      { icon: "🔐", name: "Modos de encriptación", blurb: "Cómo se cifra la conexión de Cloudflare a tu origen.",
+        detail: "Automatic, Off, Flexible, Full, Full (strict) o Strict (SSL-Only Origin Pull). El recomendado es <b>Full (strict)</b>: cifra y valida el certificado del origen. Está explicado con diagramas en el Learning Center.",
+        useCase: {
+          problem: "El sitio está en <b>Flexible</b>: el usuario ve el candado, pero entre Cloudflare y el servidor viaja en texto claro.",
+          fix: "Instalar un certificado en el origen y cambiar el modo a <b>Full (strict)</b>.",
+          result: "Cifrado de punta a punta y protección contra suplantación del origen." } },
+      { icon: "🖥️", name: "Origin CA", blurb: "Certificados gratis para tu servidor, de larga vigencia.",
+        detail: "Cloudflare emite un certificado para instalar en tu origen, en el que solo confía Cloudflare. Es la forma más simple de llegar a Full (strict).",
+        useCase: {
+          problem: "El servidor no tiene certificado y comprar uno público para cada origen es caro y tedioso.",
+          fix: "Generar un <b>Origin Certificate</b> en el dashboard e instalarlo en el servidor.",
+          result: "Conexión Cloudflare ↔ origen cifrada y validada, sin costo." } },
+      { icon: "⚙️", name: "Configuración del edge", blurb: "Always Use HTTPS, HSTS, versión mínima de TLS y TLS 1.3.",
+        detail: "Redirige todo a HTTPS, publica <b>HSTS</b>, exige una <b>versión mínima de TLS</b> (por ejemplo 1.2) y habilita TLS 1.3 para conexiones más rápidas y seguras.",
+        useCase: {
+          problem: "Una auditoría PCI marca que el sitio todavía acepta <b>TLS 1.0 y 1.1</b>.",
+          fix: "Subir <b>Minimum TLS Version</b> a 1.2 y activar Always Use HTTPS y HSTS.",
+          result: "Hallazgo cerrado desde el dashboard, sin tocar los servidores." } },
+      { icon: "🤝", name: "Authenticated Origin Pulls", blurb: "Tu origen solo acepta conexiones que vienen de Cloudflare.",
+        detail: "Cloudflare presenta un certificado de cliente al conectarse a tu origen (mTLS) y el servidor rechaza cualquier conexión que no lo traiga.",
+        useCase: {
+          problem: "Aunque el sitio está detrás de Cloudflare, alguien encontró la <b>IP del origen</b> y lo ataca directamente.",
+          fix: "Activar <b>Authenticated Origin Pulls</b> y configurar el servidor para exigir el certificado de Cloudflare.",
+          result: "Las conexiones directas al origen se rechazan: todo el tráfico pasa obligatoriamente por Cloudflare." } }
+    ],
     how: "Cloudflare emite y renueva certificados automáticamente (Universal SSL), así que el HTTPS deja de ser una tarea operativa. El modo de cifrado define cuánto del camino va protegido: con Full (Strict) el canal queda cifrado de extremo a extremo, validando también el certificado del origen.",
     diagram: {
       type: "flow",
