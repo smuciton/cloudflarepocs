@@ -1542,6 +1542,17 @@ function mountOwaspScene(root) {
   const IN = [[98, Y], [DEC, Y]], OUT = [[DEC, Y], [646, Y]], BACK = [[DEC, 262], [240, 262], [98, 222]];
   const THR = { low: 60, med: 40, high: 25 };
   const THR_LABEL = { low: "Baja", med: "Media", high: "Alta" };
+  const PL_HINT = [
+    "<b>PL1</b> · solo reglas obvias: atrapa ataques claros y casi no bloquea usuarios legítimos",
+    "<b>PL2</b> · suma reglas más estrictas: detecta más variantes, con algún falso positivo",
+    "<b>PL3</b> · muy estricto: atrapa ataques ofuscados, pero marca más texto inocente",
+    "<b>PL4</b> · máximo rigor: casi nada se escapa, y aparecen muchos falsos positivos"
+  ];
+  const THR_HINT = {
+    high: "<b>Umbral Alta · 25</b> · bloquea con poca evidencia (muy sensible)",
+    med: "<b>Umbral Media · 40</b> · bloquea desde 40 puntos (equilibrado)",
+    low: "<b>Umbral Baja · 60</b> · necesita mucha evidencia para bloquear (permisivo)"
+  };
   const GMAX = 70, GX0 = 262, GW = 276;
   // Puntos por familia en cada paranoia level [PL1, PL2, PL3, PL4] (acumulativos, ilustrativos)
   const REQS = [
@@ -1598,7 +1609,8 @@ function mountOwaspScene(root) {
     </div>
     <div class="rl-controls sc-seg"><span class="sc-seg-l">Umbral de anomalía</span>
       ${Object.entries(THR).map(([k, v]) => `<button class="btn btn-sm" data-thr="${k}">${THR_LABEL[k]} · ${v}</button>`).join("")}
-    </div>`;
+    </div>
+    <div class="sc-knobhint"><span data-hint="pl"></span><span data-hint="thr"></span></div>`;
   const stats = `<div class="rl-stats">
     <div class="rl-stat good"><b data-out="ab">0</b><span>Ataques bloqueados</span></div>
     <div class="rl-stat block"><b data-out="fn">0</b><span>Falsos negativos</span></div>
@@ -1619,6 +1631,8 @@ function mountOwaspScene(root) {
     const x = gx(THR[cfg.thr]);
     thrLine.setAttribute("x1", x);
     thrLine.setAttribute("x2", x);
+    kit.q('[data-hint="pl"]').innerHTML = PL_HINT[cfg.pl - 1];
+    kit.q('[data-hint="thr"]').innerHTML = THR_HINT[cfg.thr];
   };
   const draw = () => {
     if (!S.deck.length) S.deck = shuffle(REQS.slice());

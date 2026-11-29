@@ -783,6 +783,12 @@ const LEARN = {
         scene: "managed" },
       { icon: "📚", name: "WAF Core (OWASP) Ruleset", blurb: "La implementación Cloudflare del OWASP ModSecurity Core Rule Set.",
         detail: "El estándar de la industria contra el OWASP Top 10: cada regla aporta a un score de anomalía (paranoia levels) que tú calibras para balancear protección vs. falsos positivos. Excelente base antes de tus custom rules.",
+        config: {
+          items: [
+            { name: "Paranoia Level (PL1–PL4) · qué tan estricto revisa", desc: "Cada nivel agrega reglas más exigentes. <b>PL1</b> atrapa ataques obvios y casi no da falsos positivos; <b>PL4</b> detecta ataques ofuscados, pero puede bloquear texto inocente como <code>O'Brien</code> o <code>&lt;3</code>." },
+            { name: "Umbral de anomalía · cuántos puntos se necesitan para bloquear", desc: "Cada regla que coincide suma puntos al <b>anomaly score</b>. Si la suma llega al umbral, la petición se bloquea con 403. <b>Alta (25)</b> es muy sensible, <b>Media (40)</b> es el punto intermedio y <b>Baja (60)</b> es permisiva." }
+          ],
+          summary: "El PL decide <b>qué</b> se revisa; el umbral decide <b>cuánta evidencia</b> se necesita para bloquear. Más PL o un umbral más sensible atrapan más ataques, pero también más usuarios legítimos." },
         useCase: {
           problem: "Tienes una aplicación hecha por un proveedor o legacy, sin acceso al código, y un pentest encontró una inyección SQL en el buscador. La auditoría pide protección contra el OWASP Top 10.",
           fix: "Activa el <b>OWASP Core Ruleset</b> en paranoia level PL1–PL2 y modo <b>Log</b> unos días, ajusta los falsos positivos y después cambia el umbral de anomalía a <b>Block</b>.",
