@@ -688,7 +688,25 @@ const LABS = [
             expect: "Mismo resultado: 5 × <code>200</code> y luego <code>429</code>. En PowerShell usa este comando; el de curl/bash no funciona ahí." }
         ],
         note: "En la regla, muestra <i>Requests over the limit</i> y en Security Events los eventos con acción Block · 429. El contador es por data center y aproximado: puede dejar pasar alguna petición extra antes del primer 429." },
-      { title: "Revisar la regla del Managed Ruleset", desc: "En Security → WAF, muestra el Cloudflare Managed Ruleset activo.", note: "Menciona que se actualiza solo ante zero-days." },
+      { title: "Activar el Cloudflare Managed Ruleset y bloquear el acceso a /.git/",
+        desc: "El sitio simula un error muy común: el repositorio <b>git</b> quedó publicado en el servidor web, así que cualquiera puede leer <code>/.git/secrets.txt</code> con credenciales. Primero compruébalo con el ruleset apagado y después actívalo:",
+        compare: {
+          before: { label: "⚪ Managed Ruleset apagado", items: ["<code>/.git/secrets.txt</code> responde <b>200</b>", "Se ven las credenciales: <code>USERNAME=acmeadmin</code> · <code>PASSWORD=#Super.Secret-5+</code>", "La petición llega directo al origen"] },
+          after: { label: "🛡️ Managed Ruleset activado", items: ["La misma URL responde <b>403</b>", "Cloudflare bloquea en el edge el acceso a archivos sensibles", "El origen no recibe la petición y los secretos no salen"] }
+        },
+        config: [
+          ["Dónde", "<b>Security → Settings</b>"],
+          ["Ruleset", "<b>Cloudflare managed ruleset</b> → activa el toggle"],
+          ["Cubre", "Web application exploits · DDoS attacks · Bot traffic"],
+          ["Recomendación", "Habilita las reglas cuyas tags correspondan a tu stack tecnológico"]
+        ],
+        usecase: "Un desarrollador subió por error la carpeta <code>.git</code> (o un <code>.env</code>, un backup) al servidor. Los atacantes escanean Internet buscando exactamente esas rutas para robar credenciales y código fuente. Con el <b>Cloudflare Managed Ruleset</b>, reglas mantenidas por Cloudflare bloquean esos accesos conocidos sin tocar el servidor, mientras el equipo borra la carpeta y rota las credenciales.",
+        cmds: [
+          { label: "En el navegador", cmd: "https://acmecorp.cloudflarepocs.com/.git/secrets.txt", expect: "Antes: se ven el usuario y la contraseña · Después: página de bloqueo de Cloudflare (403)" },
+          { label: "curl · macOS / Linux (Terminal)", cmd: "curl -s -o /dev/null -w \"%{http_code}\\n\" https://acmecorp.cloudflarepocs.com/.git/secrets.txt", expect: "Antes: <code>200</code> · Después: <code>403</code>" },
+          { label: "PowerShell · Windows", cmd: "try { (Invoke-WebRequest -Uri \"https://acmecorp.cloudflarepocs.com/.git/secrets.txt\").StatusCode } catch { $_.Exception.Response.StatusCode.value__ }", expect: "Antes: <code>200</code> · Después: <code>403</code>" }
+        ],
+        note: "Haz la prueba primero con el ruleset apagado para que el cliente vea las credenciales expuestas: ese es el impacto. Luego actívalo y repite. En el siguiente paso buscas el evento en Security Events para ver qué regla lo bloqueó. Aclara que el WAF es una capa extra: igual hay que borrar <code>.git</code> del servidor y rotar las credenciales." },
       { title: "Ejecutar una prueba desde Pruebas de seguridad", desc: "Lanza la prueba de XSS reflejado contra el destino de demo y captura el Ray ID.", note: "La cadena de prueba es la estándar de la documentación de Cloudflare." },
       { title: "Encontrar el evento en Security Events", desc: "Filtra por Ray ID y muestra regla, acción y score.", note: "Este es el momento 'wow': el evento aparece en segundos." },
       { title: "Explicar el WAF Attack Score", desc: "Muestra el score del request y explica la escala 1–99.", note: "Conecta con cómo se construye una regla de bloqueo por score." }
