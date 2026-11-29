@@ -1334,3 +1334,5 @@ td .mono { font-family: var(--font-mono); font-size: 12px; }
 .sc-row.past { opacity: 0.45; transition: opacity 0.4s; }
 .sc-row.past text.ok { display: none; }
 .sc-row.past .sc-pasttag { display: inline; }
+.usecase-src { margin-top: 8px !important; font-size: 12px !important; }
+.usecase-src a { color: var(--amber); }
