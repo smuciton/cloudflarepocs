@@ -707,6 +707,26 @@ const LABS = [
           { label: "PowerShell · Windows", cmd: "try { (Invoke-WebRequest -Uri \"https://acmecorp.cloudflarepocs.com/.git/secrets.txt\").StatusCode } catch { $_.Exception.Response.StatusCode.value__ }", expect: "Antes: <code>200</code> · Después: <code>403</code>" }
         ],
         note: "Haz la prueba primero con el ruleset apagado para que el cliente vea las credenciales expuestas: ese es el impacto. Luego actívalo y repite. En el siguiente paso buscas el evento en Security Events para ver qué regla lo bloqueó. Aclara que el WAF es una capa extra: igual hay que borrar <code>.git</code> del servidor y rotar las credenciales." },
+      { title: "Crear y validar una response rule: Block tech header leak",
+        desc: "Ahora en otro servidor: un <b>Windows Server con IIS y PHP</b> expuesto a Internet en <code>server.cloudflarepocs.com</code>. Sus respuestas revelan exactamente qué software y versión usa. Asegúrate de que su registro DNS esté en <b>Proxied</b> (paso 1) y crea en <b>Security → Security rules → Response rules</b> esta regla:",
+        compare: {
+          before: { label: "⚠️ Sin response rule", items: ["Responde <b>200</b> con la página de IIS", "<code>server: Microsoft-IIS/10.0</code>", "<code>x-powered-by: PHP/8.4.28</code> · <code>x-powered-by: ASP.NET</code>", "Un atacante sabe qué versiones buscar en bases de CVEs"] },
+          after: { label: "🛡️ Con response rule activa", items: ["Cloudflare revisa la <b>respuesta</b> del origen antes de entregarla", "Si trae el header <code>x-powered-by</code>, la bloquea", "El visitante recibe <b>403</b> con tu página HTML personalizada", "Las versiones del servidor nunca llegan al cliente"] }
+        },
+        config: [
+          ["Rule name", "Block tech header leak"],
+          ["Expresión", "<code>(http.host eq \"server.cloudflarepocs.com\" and any(http.response.headers.names[*] == \"x-powered-by\"))</code>"],
+          ["Acción", "<b>Block</b> · response type <b>Custom HTML</b> · código <b>403</b> · Response body: tu página HTML de bloqueo"],
+          ["Orden", "<b>Custom</b> · después de <i>Cloudflare Managed Response Firewall Default</i>"],
+          ["Estado", "<b>Active</b> (por defecto aparece en Disabled: cámbialo antes de guardar)"]
+        ],
+        usecase: "Un servidor legacy (aquí IIS + PHP) anuncia su software y versión en cada respuesta. Esa información le dice a un atacante exactamente qué exploits probar. Las <b>response rules</b> actúan sobre lo que <b>responde el origen</b>, no sobre la petición: Cloudflare detecta la fuga de información y la detiene en el edge, sin tocar la configuración del servidor. Es el mismo motor que usa el <b>Managed Response Firewall</b> de Cloudflare para frenar respuestas con datos filtrados (como en php2shell).",
+        cmds: [
+          { label: "curl · macOS / Linux (Terminal)", cmd: "curl -sI https://server.cloudflarepocs.com/", output: "HTTP/2 200\nserver: Microsoft-IIS/10.0\nx-powered-by: PHP/8.4.28\nx-powered-by: ASP.NET", expect: "Antes: <code>200</code> con los headers de arriba · Después: <code>HTTP/2 403</code> y ya no aparecen <code>server: Microsoft-IIS</code> ni <code>x-powered-by</code>" },
+          { label: "PowerShell · Windows", cmd: "try { $r = Invoke-WebRequest -Uri \"https://server.cloudflarepocs.com/\" -Method Head; $r.StatusCode; $r.Headers[\"Server\"]; $r.Headers[\"X-Powered-By\"] } catch { $_.Exception.Response.StatusCode.value__ }", expect: "Antes: <code>200</code>, <code>Microsoft-IIS/10.0</code> y <code>PHP/8.4.28, ASP.NET</code> · Después: <code>403</code>" },
+          { label: "En el navegador", cmd: "https://server.cloudflarepocs.com/", expect: "Antes: la página de bienvenida de IIS · Después: tu página HTML de bloqueo" }
+        ],
+        note: "Primero muestra el <code>curl -sI</code> con la regla en Disabled: el cliente ve su stack expuesto. Luego actívala y repite. Este ejemplo bloquea toda la respuesta para que el efecto sea evidente; en producción lo habitual es <b>quitar</b> esos headers con una Response Header Transform Rule y dejar pasar la página (es la otra variante que muestra la simulación de Response Rules)." },
       { title: "Ejecutar una prueba desde Pruebas de seguridad", desc: "Lanza la prueba de XSS reflejado contra el destino de demo y captura el Ray ID.", note: "La cadena de prueba es la estándar de la documentación de Cloudflare." },
       { title: "Encontrar el evento en Security Events", desc: "Filtra por Ray ID y muestra regla, acción y score.", note: "Este es el momento 'wow': el evento aparece en segundos." },
       { title: "Explicar el WAF Attack Score", desc: "Muestra el score del request y explica la escala 1–99.", note: "Conecta con cómo se construye una regla de bloqueo por score." }
