@@ -803,15 +803,15 @@ function viewProducto(id) {
             <div class="feature-body">
               <p class="feature-blurb">${f.blurb}</p>
               <p class="feature-detail">${f.detail}</p>
-              ${f.config ? `<div class="featcfg"><strong>⚙️ Cómo se configura</strong>
-                ${f.config.items.map(x => `<p><b>${x.name}</b><br>${x.desc}</p>`).join("")}
-                <p class="featcfg-sum">${f.config.summary}</p></div>` : ""}
               ${f.useCase ? `<div class="usecase"><strong>🧩 Caso de uso</strong>
                 <p><b>Situación del cliente:</b> ${f.useCase.problem}</p>
                 <p><b>Cómo lo resuelves:</b> ${f.useCase.fix}</p>
                 <p><b>Resultado:</b> ${f.useCase.result}</p></div>` : ""}
               ${f.realCase ? `<div class="realcase"><strong>📰 Caso real</strong><p>${f.realCase.text}</p>
                 <p class="realcase-src">📄 Fuente: <a href="${f.realCase.link.url}" target="_blank" rel="noopener">${f.realCase.link.label} ↗</a></p></div>` : ""}
+              ${f.config ? `<div class="featcfg"><strong>⚙️ Cómo se configura</strong>
+                ${f.config.items.map(x => `<p><b>${x.name}</b><br>${x.desc}</p>`).join("")}
+                <p class="featcfg-sum">${f.config.summary}</p></div>` : ""}
             </div>
           </div>`).join("")}
         </div>` : ""}
