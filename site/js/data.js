@@ -785,10 +785,10 @@ const LEARN = {
         detail: "El estándar de la industria contra el OWASP Top 10: cada regla aporta a un score de anomalía (paranoia levels) que tú calibras para balancear protección vs. falsos positivos. Excelente base antes de tus custom rules.",
         config: {
           items: [
-            { name: "Paranoia Level (PL1–PL4) · qué tan estricto revisa", desc: "Cada nivel agrega reglas más exigentes. <b>PL1</b> solo atrapa ataques escritos de forma obvia, como <code>' OR 1=1</code>, y casi nunca bloquea a un usuario legítimo. Los niveles altos también atrapan ataques <b>disfrazados</b>: el mismo SQLi escrito con trucos para engañar a las reglas, como <code>1%27/**/oR/**/1</code> (comilla codificada, comentarios y mayúsculas mezcladas). El costo: <b>PL4</b> es tan estricto que también bloquea texto inocente que se parece a un ataque, como el apellido <code>O'Brien</code> (lleva una comilla) o un comentario con <code>&lt;3</code> (parece una etiqueta HTML)." },
-            { name: "Umbral de anomalía · cuántos puntos se necesitan para bloquear", desc: "Cada regla que coincide suma puntos al <b>anomaly score</b>. Si la suma llega al umbral, la petición se bloquea con 403. <b>Alta (25)</b> es muy sensible, <b>Media (40)</b> es el punto intermedio y <b>Baja (60)</b> es permisiva." }
+            { name: "Paranoia Level (PL1–PL4): qué tan estricto revisa", desc: "<b>PL1</b>: solo ataques obvios (<code>' OR 1=1</code>), casi sin falsos positivos.<br><b>PL4</b>: también ataques disfrazados (<code>1%27/**/oR/**/1</code>), pero puede bloquear texto inocente como <code>O'Brien</code>." },
+            { name: "Umbral de anomalía: cuántos puntos hacen falta para bloquear", desc: "Cada regla que coincide suma puntos; al llegar al umbral, se bloquea con 403.<br><b>Alta 25</b> muy sensible · <b>Media 40</b> equilibrado · <b>Baja 60</b> permisivo." }
           ],
-          summary: "El PL decide <b>qué</b> se revisa; el umbral decide <b>cuánta evidencia</b> se necesita para bloquear. Más PL o un umbral más sensible atrapan más ataques, pero también más usuarios legítimos." },
+          summary: "Más PL o un umbral más sensible = más ataques bloqueados, pero también más usuarios legítimos." },
         useCase: {
           problem: "Tienes una aplicación hecha por un proveedor o legacy, sin acceso al código, y un pentest encontró una inyección SQL en el buscador. La auditoría pide protección contra el OWASP Top 10.",
           fix: "Activa el <b>OWASP Core Ruleset</b> en paranoia level PL1–PL2 y modo <b>Log</b> unos días, ajusta los falsos positivos y después cambia el umbral de anomalía a <b>Block</b>.",
