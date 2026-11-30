@@ -77,7 +77,7 @@ function addSceneChrome(root, scene, title) {
   if (con) side.appendChild(con);
 
   // Espacio vertical que el diagrama deja libre en pantalla completa: depende de cuántos renglones de controles tiene la escena
-  root.style.setProperty("--sc-reserve", `${200 + root.querySelectorAll(".rl-controls, .sc-knobhint").length * 46}px`);
+  root.style.setProperty("--sc-reserve", `${226 + root.querySelectorAll(".rl-controls, .sc-knobhint").length * 46}px`);
 
   const cap = root.querySelector(".rl-caption");
   if (cap && !cap.textContent.trim()) {
