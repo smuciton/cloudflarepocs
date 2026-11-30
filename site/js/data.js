@@ -731,15 +731,33 @@ const LABS = [
   },
   {
     id: "lab-bots",
-    title: "Bot Management: bot bueno vs. bot malo",
+    title: "Bot Management: bloquear bots automatizados",
     product: "bots",
     accent: "#00C2FF",
-    goal: "Diferenciar verified bots de automatización maliciosa usando Bot Score.",
-    reqs: "Bot Management habilitado en el hostname de demo.",
+    goal: "Crear una regla con el <b>Bot Score</b> que bloquee el tráfico automatizado con certeza (score 1), sin afectar a los bots verificados ni a los recursos estáticos, y comprobar que curl y PowerShell quedan bloqueados mientras el navegador pasa.",
+    reqs: "<code>acmecorp.cloudflarepocs.com</code> en <b>Proxied</b> (lab de WAF, paso 1), Bot Management habilitado en la zona y una terminal con <code>curl</code> o PowerShell.",
     steps: [
-      { title: "Generar request con user-agent de bot", desc: "Desde Pruebas de seguridad, ejecuta la prueba 'User-agent de bot'.", note: "Observa el cf.bot_management.score en Security Events." },
-      { title: "Comparar con un verified bot", desc: "Revisa en el dashboard un request de un verified bot (ej. Googlebot).", note: "verified_bot_category es la forma correcta de permitirlos." },
-      { title: "Crear una regla de desafío", desc: "Regla: score < 30 y no verified → managed challenge.", note: "Explica por qué challenge y no block directo (falsos positivos)." }
+      { title: "Crear y validar una regla de bots: Mitigate definite bot traffic",
+        desc: "En <b>Security → Security rules → Custom rules</b>, crea una regla a partir del template <i>Mitigate definite bot traffic</i> con esta configuración:",
+        compare: {
+          before: { label: "⚪ Sin la regla", items: ["<code>/hellobots</code> responde <b>200</b> a cualquiera", "Scripts, scrapers y herramientas automáticas llegan al origen", "Cloudflare ya calcula el Bot Score, pero nadie actúa con él"] },
+          after: { label: "🤖 Con la regla activa", items: ["curl y PowerShell reciben <b>403</b> con la página de bloqueo de Cloudflare", "El navegador de una persona sigue entrando normal", "Googlebot y otros verified bots no se ven afectados"] }
+        },
+        config: [
+          ["Rule name", "Mitigate definite bot traffic [Template]"],
+          ["Cuando coincida", "<b>Bot Score</b> equals <code>1</code> · And <b>Verified Bot</b> desactivado · And <b>Serves Static Resource</b> desactivado · And <b>URI Path</b> contains <code>/hellobots</code>"],
+          ["Expresión", "<code>(cf.bot_management.score eq 1 and not cf.bot_management.verified_bot and not cf.bot_management.static_resource and http.request.uri.path contains \"/hellobots\")</code>"],
+          ["Acción", "<b>Block</b> · response type <i>Default Cloudflare WAF block page</i> · código <b>403</b>"],
+          ["Orden", "<b>Custom</b> · después de <i>Challenge Contact Requests</i>"],
+          ["Estado", "<b>Active</b>"]
+        ],
+        usecase: "Un endpoint (aquí <code>/hellobots</code>) recibe tráfico de scripts y herramientas automáticas: scraping, credential stuffing o abuso de inventario. Un <b>Bot Score de 1</b> significa que Cloudflare está seguro de que es automatizado, así que bloquearlo no afecta a personas reales. La regla excluye a los <b>verified bots</b> (como Googlebot, para no dañar el SEO) y a los <b>recursos estáticos</b> (imágenes, CSS, JS), que suelen pedir herramientas legítimas.",
+        cmds: [
+          { label: "curl · macOS / Linux (Terminal)", cmd: "curl -I \"https://acmecorp.cloudflarepocs.com/hellobots\"", output: "HTTP/2 403\ndate: Sat, 28 Nov 2026 18:27:56 GMT\ncontent-type: text/html; charset=UTF-8\nx-frame-options: SAMEORIGIN\nreferrer-policy: same-origin\nserver: cloudflare\ncf-ray: 8f1c362047fbe45a-MEX", expect: "<code>HTTP/2 403</code> con <code>server: cloudflare</code> y <code>cf-ray</code>: curl es una herramienta automatizada (score 1)" },
+          { label: "PowerShell · Windows", cmd: "Invoke-WebRequest -Uri \"https://acmecorp.cloudflarepocs.com/hellobots\" -Method HEAD", output: "Invoke-WebRequest: Response status code does not indicate success: 403 (Forbidden).", expect: "Error <b>403 (Forbidden)</b>: PowerShell también se reconoce como automatización" },
+          { label: "En el navegador", cmd: "https://acmecorp.cloudflarepocs.com/hellobots", expect: "La página carga: un navegador real operado por una persona tiene un Bot Score alto y la regla no aplica" }
+        ],
+        note: "El contraste es la clave de la demo: la misma URL se bloquea con curl y PowerShell, pero abre en el navegador. Muestra el evento en Security Events con el Bot Score de la petición. Explica por qué se excluyen los verified bots y los recursos estáticos: para bloquear solo la automatización que no quieres." }
     ]
   },
   {
