@@ -662,8 +662,10 @@ const LABS = [
         usecase: "El formulario de contacto recibe spam y envíos automáticos de bots. Con <b>Managed Challenge</b>, Cloudflare evalúa las señales del visitante: a una persona normalmente la deja pasar sin fricción (o con un clic), mientras que un bot o script no puede resolverlo. No hay que tocar el formulario ni agregar un CAPTCHA en el código, y el resto del sitio no se ve afectado.",
         cmds: [
           { label: "En el navegador", cmd: "https://acmecorp.cloudflarepocs.com/contact/", expect: "Aparece la verificación de Cloudflare y luego la página de contacto" },
-          { label: "Desde un script (no resuelve el challenge)", cmd: "curl -sI https://acmecorp.cloudflarepocs.com/contact/", expect: "<code>HTTP/2 403</code> con el header <code>cf-mitigated: challenge</code>" },
-          { label: "Otra ruta no se ve afectada", cmd: "curl -sI https://acmecorp.cloudflarepocs.com/", expect: "<code>HTTP/2 200</code>" }
+          { label: "Desde un script · curl (macOS / Linux)", cmd: "curl -sI https://acmecorp.cloudflarepocs.com/contact/", expect: "<code>HTTP/2 403</code> con el header <code>cf-mitigated: challenge</code>" },
+          { label: "Desde un script · PowerShell (Windows)", cmd: "Invoke-WebRequest -Uri \"https://acmecorp.cloudflarepocs.com/contact/\" -Method HEAD", output: "Invoke-WebRequest: Response status code does not indicate success: 403 (Forbidden).", expect: "Error <b>403 (Forbidden)</b>: PowerShell no puede resolver el challenge" },
+          { label: "Otra ruta no se ve afectada · curl (macOS / Linux)", cmd: "curl -sI https://acmecorp.cloudflarepocs.com/", expect: "<code>HTTP/2 200</code>" },
+          { label: "Otra ruta no se ve afectada · PowerShell (Windows)", cmd: "(Invoke-WebRequest -Uri \"https://acmecorp.cloudflarepocs.com/\" -Method HEAD).StatusCode", expect: "<code>200</code>" }
         ],
         note: "Muestra el evento en Security Events (acción Managed Challenge) y el contador <i>Total requests matched</i> de la regla. Pregunta clave: ¿por qué challenge y no block? Porque así no pierdes a los clientes reales." },
       { title: "Crear y validar una rate limiting rule en /services/safes/",
