@@ -706,7 +706,7 @@ const LABS = [
           { label: "curl · macOS / Linux (Terminal)", cmd: "curl -s -o /dev/null -w \"%{http_code}\\n\" https://acmecorp.cloudflarepocs.com/.git/secrets.txt", expect: "Antes: <code>200</code> · Después: <code>403</code>" },
           { label: "PowerShell · Windows", cmd: "try { (Invoke-WebRequest -Uri \"https://acmecorp.cloudflarepocs.com/.git/secrets.txt\").StatusCode } catch { $_.Exception.Response.StatusCode.value__ }", expect: "Antes: <code>200</code> · Después: <code>403</code>" }
         ],
-        note: "Haz la prueba primero con el ruleset apagado para que el cliente vea las credenciales expuestas: ese es el impacto. Luego actívalo y repite. En el siguiente paso buscas el evento en Security Events para ver qué regla lo bloqueó. Aclara que el WAF es una capa extra: igual hay que borrar <code>.git</code> del servidor y rotar las credenciales." },
+        note: "Haz la prueba primero con el ruleset apagado para que el cliente vea las credenciales expuestas: ese es el impacto. Luego actívalo y repite. Abre el evento en Security Events para mostrar qué regla lo bloqueó. Aclara que el WAF es una capa extra: igual hay que borrar <code>.git</code> del servidor y rotar las credenciales." },
       { title: "Crear y validar una response rule: Block tech header leak",
         desc: "Ahora en otro servidor: un <b>Windows Server con IIS y PHP</b> expuesto a Internet en <code>server.cloudflarepocs.com</code>. Sus respuestas revelan exactamente qué software y versión usa. Asegúrate de que su registro DNS esté en <b>Proxied</b> (paso 1) y crea en <b>Security → Security rules → Response rules</b> esta regla:",
         compare: {
@@ -727,9 +727,6 @@ const LABS = [
           { label: "En el navegador", cmd: "https://server.cloudflarepocs.com/", expect: "Antes: la página de bienvenida de IIS · Después: tu página HTML de bloqueo" }
         ],
         note: "Primero muestra el <code>curl -sI</code> con la regla en Disabled: el cliente ve su stack expuesto. Luego actívala y repite. Este ejemplo bloquea toda la respuesta para que el efecto sea evidente; en producción lo habitual es <b>quitar</b> esos headers con una Response Header Transform Rule y dejar pasar la página (es la otra variante que muestra la simulación de Response Rules)." },
-      { title: "Ejecutar una prueba desde Pruebas de seguridad", desc: "Lanza la prueba de XSS reflejado contra el destino de demo y captura el Ray ID.", note: "La cadena de prueba es la estándar de la documentación de Cloudflare." },
-      { title: "Encontrar el evento en Security Events", desc: "Filtra por Ray ID y muestra regla, acción y score.", note: "Este es el momento 'wow': el evento aparece en segundos." },
-      { title: "Explicar el WAF Attack Score", desc: "Muestra el score del request y explica la escala 1–99.", note: "Conecta con cómo se construye una regla de bloqueo por score." }
     ]
   },
   {
