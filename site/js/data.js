@@ -910,6 +910,7 @@ const LEARN = {
     }
   },
   bots: {
+    scene: "botmgmt",
     features: [
       { icon: "🎯", name: "Bot Score (machine learning)", blurb: "Cada petición recibe un score de 1 a 99 según qué tan probable es que sea un bot.",
         detail: "El modelo se entrena con el tráfico de toda la red de Cloudflare. <b>1</b> = automatizado con certeza, <b>2–29</b> = probablemente automatizado, <b>30–99</b> = probablemente humano. Lo usas en reglas con el campo <code>cf.bot_management.score</code> para bloquear, desafiar o solo registrar.",

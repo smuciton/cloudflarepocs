@@ -909,7 +909,7 @@ function activeDiagram(id) {
 
 function activeScene(id) {
   const L = LEARN[id], f = state.diagram?.feat;
-  return f != null ? L?.features?.[f]?.scene : L?.scene;
+  return f != null ? L?.features?.[f]?.scene || L?.scene : L?.scene;
 }
 
 function diagramSlotHTML(id) {

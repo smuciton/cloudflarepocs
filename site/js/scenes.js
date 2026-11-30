@@ -13,7 +13,8 @@ const SCENES = {
   proxy: mountProxyScene,
   anycast: mountAnycastScene,
   dnsproxy: mountDnsProxyScene,
-  ports: mountPortsScene
+  ports: mountPortsScene,
+  botmgmt: mountBotMgmtScene
 };
 
 function mountScene(name, root, title = "") {
@@ -2824,4 +2825,229 @@ function mountPortsScene(root) {
     sync();
   });
   return cyc.run();
+}
+
+// ── Escena: Bot Management · Bot Score, verified bots y challenge ───────────
+function mountBotMgmtScene(root) {
+  const LANES = {
+    usr: { icon: "🧑", who: "Usuario", label: "Usuarios", sub: "navegador real", y: 100, cls: "good" },
+    vb: { icon: "🔎", who: "Verified bot", label: "Bots verificados", sub: "Googlebot · monitoreo", y: 200, cls: "good" },
+    bot: { icon: "🤖", who: "Bot malicioso", label: "Bots maliciosos", sub: "scrapers · stuffing", y: 300, cls: "bad" }
+  };
+  const HOLD = [196, 200], ENTRY = [240, 200], EXIT = [[560, 200], [646, 200]];
+  const lanePath = k => [[98, LANES[k].y], HOLD];
+  const POOL = [
+    { lane: "usr", q: "GET /productos", ua: "Chrome 131 · Windows", score: 94 },
+    { lane: "usr", q: "POST /login user=ana", ua: "Safari · iPhone", score: 88 },
+    { lane: "usr", q: "GET /carrito", ua: "Edge · Windows", score: 71 },
+    { lane: "vb", q: "GET /productos", ua: "Googlebot", score: 1, verified: "Search Engine Crawler" },
+    { lane: "vb", q: "GET /health", ua: "UptimeRobot", score: 1, verified: "Monitoring & Analytics" },
+    { lane: "bot", q: "POST /login · contraseñas filtradas", ua: "python-requests", score: 1 },
+    { lane: "bot", q: "GET /api/precios?page=812", ua: "scraper · IPs residenciales", score: 2 },
+    { lane: "bot", q: "GET /checkout · drop de tenis", ua: "Chrome headless", score: 12 },
+    { lane: "bot", q: "GET /productos", ua: "“Googlebot” falso", score: 1, fake: true }
+  ];
+  const cfg = { on: false, action: "challenge", allowVerified: true };
+  const GX0 = 262, GW = 276;
+  const gx = v => GX0 + GW * (v - 1) / 98;
+  const zone = s => (s <= 1 ? "automatizado" : s < 30 ? "probablemente automatizado" : "probablemente humano");
+  const ZONES = [[1, 2, "#DC2626"], [2, 30, "#F97316"], [30, 99, "#16A34A"]];
+  const tag = r => `${LANES[r.lane].icon} #${r.n}`;
+  const isBot = r => r.lane !== "usr";
+
+  const svg = sceneFrame({
+    edge: [240, 44, 320, 300],
+    outer: Object.keys(LANES).map(k => wireLine(`lane ${k === "bot" ? "bot" : "vis"}`, lanePath(k))).join("") + wireLine("out", EXIT)
+      + Object.entries(LANES).map(([k, l]) => iconBox({ id: `bm-${k}`, x: 70, y: l.y, icon: l.icon, label: l.label, sub: l.sub, cls: l.cls })).join("")
+      + originBox(648, 110, 180, "tu sitio web"),
+    inner: `
+      <g class="sc-insp"><rect x="254" y="80" width="292" height="34" rx="8"/>
+        <text class="sc-insp-l" x="266" y="93">INSPECCIONANDO</text>
+        <text class="sc-insp-t" x="266" y="107">—</text>
+      </g>
+      <g class="sc-card"><rect x="254" y="122" width="292" height="92" rx="8"/>
+        <text class="rl-rule-t" x="266" y="140">🧠 Bot Score (ML)</text>
+        <text class="sc-wscore" x="534" y="141" text-anchor="end">—</text>
+        <g class="sc-zones">${ZONES.map(([a, b, c]) => `<rect x="${gx(a)}" y="156" width="${Math.max(3, gx(b) - gx(a))}" height="12" style="fill:${c}"/>`).join("")}</g>
+        ${[1, 30, 99].map(v => `<text class="sc-tick" x="${gx(v)}" y="182" text-anchor="middle">${v}</text>`).join("")}
+        <line class="sc-thr-line" x1="${gx(30)}" y1="150" x2="${gx(30)}" y2="174"/>
+        <g class="sc-needle"><path d="M -6 -9 L 6 -9 L 0 0 Z"/><line x1="0" y1="0" x2="0" y2="16"/></g>
+        <text class="sc-zone" x="400" y="202" text-anchor="middle"></text>
+      </g>
+      <g class="sc-card sc-bm-vb"><rect x="254" y="220" width="292" height="28" rx="8"/>
+        <text class="sc-mono sc-bm-vb-t" x="266" y="238">✅ Verified bot: —</text>
+      </g>
+      <g class="sc-card sc-bm-rule"><rect x="254" y="254" width="292" height="44" rx="8"/>
+        <text class="rl-rule-t" x="266" y="270">🛡 Regla de bots</text>
+        <text class="sc-pill-t sc-bm-pill" x="534" y="269" text-anchor="end"></text>
+        <text class="sc-mono sc-bm-expr" x="266" y="287"></text>
+      </g>
+      <g class="rl-status ok sc-verdict"><rect x="270" y="306" width="260" height="26" rx="13"/><text x="400" y="323" text-anchor="middle"></text></g>`
+  });
+  const controls = `
+    <div class="rl-controls sc-seg"><span class="sc-seg-l">Regla de bots</span>
+      <button class="btn btn-sm" data-bmon="false">Desactivada</button>
+      <button class="btn btn-sm" data-bmon="true">Activada</button></div>
+    <div class="rl-controls sc-seg"><span class="sc-seg-l">Acción</span>
+      <button class="btn btn-sm" data-bmact="challenge">Managed Challenge</button>
+      <button class="btn btn-sm" data-bmact="block">Block</button></div>
+    <div class="rl-controls sc-seg"><span class="sc-seg-l">Verified bots</span>
+      <button class="btn btn-sm" data-bmvb="true">Excluir de la regla</button>
+      <button class="btn btn-sm" data-bmvb="false">No excluir</button></div>`;
+  const stats = `<div class="rl-stats">
+    <div class="rl-stat sent"><b data-out="eval">0</b><span>Peticiones</span></div>
+    <div class="rl-stat block"><b data-out="stopped">0</b><span>Bots frenados</span></div>
+    <div class="rl-stat sent"><b data-out="botorigin">0</b><span>Bots maliciosos al origen</span></div>
+    <div class="rl-stat pass"><b data-out="good">0</b><span>Humanos y verified al origen</span></div>
+  </div>`;
+
+  const kit = sceneKit(root, { svg, controls, stats });
+  const insp = kit.q(".sc-insp-t"), scoreT = kit.q(".sc-wscore"), needle = kit.q(".sc-needle"), zoneT = kit.q(".sc-zone");
+  const vbCard = kit.q(".sc-bm-vb"), vbT = kit.q(".sc-bm-vb-t"), ruleCard = kit.q(".sc-bm-rule");
+  const verdict = kit.q(".sc-verdict"), verdictT = kit.q(".sc-verdict text");
+  const originN = kit.q('[data-o="n"]'), originS = kit.q('[data-o="s"]'), originBoxEl = kit.q(".sc-origin > rect");
+  let S;
+
+  const setVerdict = (cls, text) => { verdict.setAttribute("class", `rl-status sc-verdict ${cls}`); verdictT.textContent = text; };
+  const sync = () => {
+    kit.segment("data-bmon", cfg.on);
+    kit.segment("data-bmact", cfg.action);
+    kit.segment("data-bmvb", cfg.allowVerified);
+    ruleCard.classList.toggle("off", !cfg.on);
+    kit.q(".sc-bm-pill").textContent = cfg.on ? "ACTIVA" : "DESACTIVADA";
+    kit.q(".sc-bm-pill").setAttribute("class", `sc-pill-t sc-bm-pill ${cfg.on ? "on" : "off"}`);
+    kit.q(".sc-bm-expr").textContent = `score < 30${cfg.allowVerified ? " y no verified" : ""} → ${cfg.action === "block" ? "block" : "managed challenge"}`;
+  };
+  const draw = () => {
+    if (!S.deck.length) S.deck = shuffle(POOL.slice());
+    return S.deck.pop();
+  };
+
+  const reset = () => {
+    S = { packets: [], cur: null, n: 0, eval: 0, stopped: 0, botorigin: 0, good: 0, nextSpawn: 0.4, disp: 50, deck: [] };
+    ["eval", "stopped", "botorigin", "good"].forEach(k => kit.out(k, 0));
+    originN.textContent = "0";
+    originS.textContent = "";
+    insp.textContent = "—";
+    scoreT.textContent = "—";
+    zoneT.textContent = "";
+    vbT.textContent = "✅ Verified bot: —";
+    setVerdict("ok", "ESPERANDO PETICIÓN");
+    kit.log("Escuchando tráfico de bots…", "hint");
+    sync();
+  };
+
+  const spawn = t => {
+    const r = { ...draw(), n: ++S.n };
+    const label = tag(r);
+    S.packets.push({ r, g: kit.pill(r.lane === "bot" ? "bad" : "neutral", label, lcPillW(label)), leg: "in", path: lanePath(r.lane), t0: t, dur: 0.85 });
+  };
+
+  const arrive = (p, t) => {
+    const r = p.r;
+    if (p.leg === "in") {
+      p.leg = "wait";
+      kit.place(p.g, HOLD);
+      S.cur = { p, t0: t, stage: 0 };
+      insp.textContent = `${tag(r)} ${r.ua} · ${r.q.length > 24 ? r.q.slice(0, 23) + "…" : r.q}`;
+      setVerdict("near", "CALCULANDO BOT SCORE…");
+      scoreT.textContent = "…";
+      zoneT.textContent = "";
+      vbT.textContent = "✅ Verified bot: verificando…";
+      vbCard.classList.remove("pass", "flash");
+      S.eval++;
+      kit.out("eval", S.eval);
+      kit.caption(`a${r.n}`, `🔎 Petición #${r.n}: ${r.ua}`,
+        `<code>${esc(r.q)}</code><br>El modelo de machine learning analiza la petición (fingerprint TLS, comportamiento, señales de toda la red) y le asigna un <b>Bot Score</b> de 1 (bot) a 99 (humano). También revisa si es un <b>bot verificado</b>.`);
+      return;
+    }
+    if (p.leg === "out") {
+      originN.textContent = +originN.textContent + 1;
+      const bad = r.lane === "bot";
+      originS.textContent = bad ? "⚠ Llegó un bot malicioso" : r.lane === "vb" ? "✓ Bot verificado" : "✓ Visitante humano";
+      originS.setAttribute("class", `sc-origin-s ${bad ? "bad" : ""}`);
+      originBoxEl.animate?.([{ fill: bad ? "#FECACA" : "#BFDBFE" }, { fill: "#EFF6FF" }], { duration: 400 });
+    }
+    kit.drop(p);
+    S.nextSpawn = t + 0.6;
+  };
+
+  const evaluate = t => {
+    const c = S.cur;
+    if (!c) return;
+    const r = c.p.r, el = t - c.t0;
+    if (c.stage === 0 && el >= 0.9) {
+      c.stage = 1;
+      scoreT.textContent = `score ${r.score}`;
+      zoneT.textContent = zone(r.score);
+      if (r.verified) { vbT.textContent = `✅ Verified bot: ${r.ua} · ${r.verified}`; kit.flash(vbCard, "pass", 900); }
+      else vbT.textContent = r.fake ? "❌ Dice ser Googlebot, pero NO está verificado" : "— no es un bot verificado";
+      if (r.fake) kit.flash(vbCard, "flash", 900);
+      kit.caption(`s${r.n}`, `🧠 Bot Score ${r.score} · ${zone(r.score)}`,
+        r.verified ? `Es automatización, por eso su score es bajo, pero Cloudflare la identifica como <b>bot verificado</b> (${r.verified}).`
+          : r.fake ? "El user-agent dice <b>Googlebot</b>, pero Cloudflare comprueba que no viene de Google: es un bot que se hace pasar por uno legítimo."
+            : r.lane === "usr" ? "Las señales son de un navegador real operado por una persona." : "Las señales delatan automatización aunque intente parecer un navegador.");
+    }
+    if (c.stage === 1 && el >= 1.9) {
+      c.stage = 2;
+      const exempt = r.verified && cfg.allowVerified;
+      c.stop = cfg.on && r.score < 30 && !exempt;
+      const act = cfg.action === "block" ? "403 · BLOCK" : "MANAGED CHALLENGE";
+      if (c.stop) {
+        setVerdict("block", r.verified ? "⚠ VERIFIED BOT DESAFIADO" : `⛔ ${act}`);
+        kit.caption(`v${r.n}`, r.verified ? `⚠ ${r.ua} también fue frenado` : cfg.action === "block" ? "⛔ Bloqueado en el edge" : "🧩 Managed Challenge: el bot no lo resuelve",
+          r.verified ? "La regla no excluye a los <b>verified bots</b>: Googlebot no puede resolver el challenge y deja de indexar tu sitio. Tu <b>SEO cae</b>. Usa <b>Excluir de la regla</b>."
+            : cfg.action === "block" ? `Score ${r.score} &lt; 30: Cloudflare responde <b>403</b> y el bot nunca llega a tu sitio.`
+              : `Score ${r.score} &lt; 30: Cloudflare presenta un challenge. Una persona lo pasaría sin esfuerzo; el bot no puede y se queda fuera.`);
+      } else if (!cfg.on && r.lane === "bot") {
+        setVerdict("near", "⚠ BOT AL ORIGEN");
+        kit.caption(`v${r.n}`, "⚠ Sin regla, el bot llega a tu sitio",
+          "Cloudflare ya sabe que es un bot (score bajo), pero no hay una regla que actúe con esa información. <b>Activa la regla de bots</b>.");
+      } else {
+        setVerdict("ok", r.verified ? "✅ VERIFIED BOT PERMITIDO" : "✅ HUMANO · 200");
+        kit.caption(`v${r.n}`, r.verified ? `✅ ${r.ua} pasa` : "✅ Pasa sin fricción",
+          r.verified ? "La regla excluye a los verified bots: tu sitio sigue indexado y monitoreado." : `Score ${r.score} ≥ 30: la persona entra sin CAPTCHA ni challenge.`);
+      }
+    }
+    if (c.stage === 2 && el >= 2.6) {
+      const p = c.p;
+      S.cur = null;
+      if (c.stop) {
+        kit.impact(ENTRY);
+        const label = `${tag(r)} ${cfg.action === "block" ? "403" : "✕ challenge"}`;
+        kit.relabel(p.g, "bad", label, lcPillW(label));
+        Object.assign(p, { leg: "back", path: [HOLD, [98, LANES[r.lane].y]], dur: 0.85, t0: t });
+        S.stopped++;
+        kit.out("stopped", S.stopped);
+        kit.logReq(`${r.ua} · score ${r.score}`, r.q, r.verified ? "⚠ verified bot frenado · afecta tu SEO" : cfg.action === "block" ? "403 · block (bot score)" : "managed_challenge · no resuelto", r.verified ? "warn" : "bad");
+      } else {
+        const bad = r.lane === "bot";
+        const label = `${tag(r)} 200`;
+        kit.relabel(p.g, bad ? "warn" : "good", label, lcPillW(label));
+        Object.assign(p, { leg: "out", path: EXIT, dur: 0.75, t0: t });
+        if (bad) { S.botorigin++; kit.out("botorigin", S.botorigin); } else { S.good++; kit.out("good", S.good); }
+        kit.logReq(`${r.ua} · score ${r.score}`, r.q, bad ? "200 ⚠ bot en el origen" : r.verified ? "200 → origen · verified bot" : "200 → origen", bad ? "warn" : "ok");
+      }
+    }
+  };
+
+  const tick = (t, dt) => {
+    if (!S.packets.length && !S.cur && t >= S.nextSpawn) { spawn(t); S.nextSpawn = Infinity; }
+    const waiting = S.packets.filter(p => p.leg === "wait");
+    S.packets = waiting.concat(kit.move(S.packets.filter(p => p.leg !== "wait"), t, arrive));
+    evaluate(t);
+    const target = S.cur && S.cur.stage >= 1 ? S.cur.p.r.score : S.cur ? 50 + 30 * Math.sin(t * 9) : S.disp;
+    S.disp += (target - S.disp) * Math.min(1, dt * 7);
+    needle.setAttribute("transform", `translate(${gx(Math.max(1, Math.min(99, S.disp)))} 156)`);
+  };
+
+  root.addEventListener("click", e => {
+    const on = e.target.closest("[data-bmon]"), act = e.target.closest("[data-bmact]"), vb = e.target.closest("[data-bmvb]");
+    if (on) cfg.on = on.dataset.bmon === "true";
+    if (act) cfg.action = act.dataset.bmact;
+    if (vb) cfg.allowVerified = vb.dataset.bmvb === "true";
+    if (on || act || vb) sync();
+  });
+
+  return runScene(root, kit, { reset, tick });
 }
