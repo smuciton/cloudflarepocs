@@ -446,6 +446,81 @@ const LEARNING = {
       related: ["proxy", "anycast"]
     },
     {
+      id: "dnssetup", cat: "dnstls", icon: "🧭", title: "Migrar el DNS a Cloudflare (DNS setups)", level: "intermedio", mins: 8,
+      tldr: "Para usar Cloudflare como DNS hay cuatro formas de configurar la zona. La más común, y la única en planes Free y Pro, es el <b>setup Full (primario)</b>: Cloudflare pasa a ser el DNS autoritativo de tu dominio y lo activas cambiando los <b>nameservers</b> en tu registrar. Las otras (<b>Partial/CNAME</b>, <b>Zone transfers</b> y <b>Subdomain</b>) existen para cuando el cliente no puede o no quiere mover todo su DNS.",
+      how: "Cada dominio tiene <b>nameservers autoritativos</b>: los servidores que responden cuáles son sus registros (A, CNAME, MX, TXT…). El <b>registrar</b> (donde compraste el dominio) le dice al mundo cuáles son esos nameservers. En un setup Full, agregas el dominio a Cloudflare, copias o revisas los registros y cambias en el registrar los nameservers por los dos que asigna Cloudflare. Cuando el cambio se propaga, la zona pasa a <b>Active</b> y Cloudflare responde todas las consultas DNS desde su red anycast. Si no puedes cambiar los nameservers, el setup <b>Partial</b> mantiene tu DNS actual y solo apunta algunos subdominios a Cloudflare con un CNAME.",
+      setups: [
+        { id: "full", name: "Primary setup (Full)", badge: "más común · todos los planes", plan: "Free, Pro, Business y Enterprise",
+          desc: "Cloudflare es tu DNS primario: administras todos los registros en Cloudflare y cambias los nameservers en el registrar.",
+          nodes: [["🏷️", "Registrar", "NS → lynn / riya.ns.cloudflare.com"], ["☁️", "Cloudflare DNS", "todos los registros"], ["🟠", "Proxy por registro", "nube naranja o gris"]], arrows: ["delega", "responde"],
+          used: "La gran mayoría de los dominios. Es lo recomendado: todo el DNS y la configuración viven en Cloudflare.",
+          note: ["ok", "Habilita todas las funciones de Cloudflare sobre la zona, incluido DNSSEC gestionado por Cloudflare."] },
+        { id: "partial", name: "CNAME setup (Partial)", plan: "Business y Enterprise",
+          desc: "Mantienes tu proveedor DNS actual y solo haces proxy de subdominios específicos, apuntándolos a Cloudflare con un CNAME.",
+          nodes: [["🏷️", "Registrar", "NS → tu proveedor actual"], ["🗂", "Tu DNS actual", "www CNAME → www.ejemplo.com.cdn.cloudflare.net"], ["☁️", "Cloudflare", "proxy solo de esos subdominios"]], arrows: ["delega", "CNAME"],
+          used: "Clientes que no pueden cambiar sus nameservers (políticas internas, otro equipo administra el DNS) pero quieren WAF, CDN y DDoS en algunos sitios.",
+          note: ["info", "Hay que verificar la propiedad de la zona con un registro TXT en el DNS actual. El apex (ejemplo.com) no se puede apuntar con CNAME en la mayoría de los proveedores."] },
+        { id: "transfer", name: "Zone transfers", plan: "Enterprise",
+          desc: "Cloudflare y otro proveedor DNS sirven juntos toda la zona; los registros se copian entre ellos con AXFR o IXFR.",
+          nodes: [["🗂", "DNS primario", "Cloudflare u otro proveedor"], ["🔄", "AXFR / IXFR", "transferencia de zona"], ["☁️", "DNS secundario", "también responde consultas"]], arrows: ["copia", "sirve"],
+          used: "Empresas que quieren dos proveedores DNS al mismo tiempo para mayor disponibilidad y tolerancia a fallas.",
+          note: ["info", "Cloudflare puede ser el primario o el secundario. Con Cloudflare como secundario, los registros se administran en el otro proveedor."] },
+        { id: "subdomain", name: "Subdomain setup", plan: "Enterprise",
+          desc: "Administras un subdominio delegado (blog.ejemplo.com) como una zona separada, incluso en otra cuenta.",
+          nodes: [["🌐", "Zona padre", "ejemplo.com (Full o Partial)"], ["➡️", "NS de blog", "delegación del subdominio"], ["☁️", "Zona hija", "blog.ejemplo.com · otra config o cuenta"]], arrows: ["delega", "administra"],
+          used: "Organizaciones grandes donde cada equipo o filial administra su propio subdominio con su propia configuración.",
+          note: ["info", "Una zona hija Partial no se puede colgar de una zona padre Full o Secondary; el resto de combinaciones sí."] }
+      ],
+      compare: { head: ["Setup", "Plan", "Quién es el DNS autoritativo", "Cambias nameservers"], rows: [
+        ["Primary (Full)", "Todos", "Cloudflare", "✅ Sí, en el registrar"],
+        ["CNAME (Partial)", "Business · Enterprise", "Tu proveedor actual", "❌ No, solo agregas CNAMEs"],
+        ["Zone transfers", "Enterprise", "Cloudflare + otro proveedor", "Ambos proveedores como NS"],
+        ["Subdomain", "Enterprise", "Una zona por subdominio", "Delegas solo el subdominio"]
+      ]},
+      steps: [
+        { title: "Revisa tu DNS actual antes de migrar",
+          desc: "Identifica quién es hoy tu DNS autoritativo y exporta los registros de tu proveedor actual (normalmente como archivo de zona BIND). Anota los críticos: <b>apex</b>, <b>www</b> y los de <b>correo</b> (MX, SPF, DKIM, DMARC).",
+          cmds: [
+            { label: "Nameservers actuales · macOS / Linux", cmd: "dig ns ejemplo.com +short", expect: "Los nameservers de tu proveedor actual" },
+            { label: "Nameservers actuales · Windows", cmd: "nslookup -type=ns ejemplo.com 1.1.1.1", expect: "Los mismos nameservers" }
+          ] },
+        { title: "Agrega el dominio a Cloudflare",
+          desc: "En el dashboard: <b>Domains → Onboard a domain</b>, escribe el apex (<code>ejemplo.com</code>), elige cómo agregar los registros (<b>quick scan</b> o importar el archivo de zona) y selecciona el plan." },
+        { title: "Revisa los registros DNS",
+          desc: "El quick scan no garantiza encontrar todos los registros: compáralos con tu exportación. Revisa el apex, los subdominios (<code>www</code>, <code>api</code>…) y los de correo. Los registros de <b>correo y verificación de terceros</b> van en <b>DNS only</b>; los de tus sitios web, en <b>Proxied</b>. Si activas la zona con registros faltantes, los visitantes verán errores <code>DNS_PROBE_FINISHED_NXDOMAIN</code>." },
+        { title: "Desactiva DNSSEC en el registrar",
+          desc: "Si tu dominio tiene <b>DNSSEC</b> activo, desactívalo en el registrar <b>antes</b> de cambiar los nameservers. Si no, los resolvers validarán las respuestas de Cloudflare contra las llaves del proveedor anterior y el dominio dejará de resolver." },
+        { title: "Cambia los nameservers en el registrar",
+          desc: "Copia los dos nameservers que te asignó Cloudflare (están en el onboarding y en la página <b>Overview</b> de la zona). En el registrar, borra los nameservers actuales y agrega los de Cloudflare <b>escritos exactamente igual</b>. Si no sabes cuál es tu registrar, búscalo en <code>lookup.icann.org</code>." },
+        { title: "Verifica que la zona esté Active",
+          desc: "El cambio puede tardar hasta 24 horas. Cuando la zona esté <b>Active</b> recibirás un correo y la verás así en <b>Domains</b>. Compruébalo también desde la terminal:",
+          cmds: [
+            { label: "macOS / Linux", cmd: "dig ns ejemplo.com @1.1.1.1 +short", expect: "Los nameservers de Cloudflare (por ejemplo <code>lynn.ns.cloudflare.com</code> y <code>riya.ns.cloudflare.com</code>)" },
+            { label: "macOS / Linux · otro resolver", cmd: "dig ns ejemplo.com @8.8.8.8 +short", expect: "Los mismos nameservers de Cloudflare" },
+            { label: "Windows", cmd: "nslookup -type=ns ejemplo.com 1.1.1.1", expect: "Los nameservers de Cloudflare" },
+            { label: "Registrar (whois)", cmd: "whois ejemplo.com | grep -i \"name server\"", expect: "El registrar ya publica los nameservers de Cloudflare" }
+          ] },
+        { title: "Vuelve a activar DNSSEC, ahora en Cloudflare",
+          desc: "En <b>DNS → Settings</b> activa DNSSEC y copia el registro <b>DS</b> que te da Cloudflare en tu registrar. Así el dominio queda protegido otra vez contra suplantación de respuestas DNS." }
+      ],
+      cf: [
+        { label: "🗂 Cloudflare DNS", route: "network-services/cloudflare-dns" }, { label: "🛡️ WAF", route: "application-security/waf" },
+        { label: "🌊 DDoS L7", route: "application-security/ddos" }, { label: "⚖️ Load Balancing", route: "network-services/load-balancing" }
+      ],
+      faq: [
+        { q: "¿Hay downtime al migrar el DNS?", a: "No, si los registros están completos antes de cambiar los nameservers. Durante la propagación algunos resolvers preguntarán al proveedor anterior y otros a Cloudflare: si ambos responden lo mismo, nadie lo nota. Por eso conviene no borrar la zona del proveedor anterior hasta que la de Cloudflare esté <b>Active</b>." },
+        { q: "¿Qué pasa con el correo?", a: "El correo depende de los registros <b>MX</b> y de SPF, DKIM y DMARC (TXT). Si faltan en Cloudflare al cambiar los nameservers, se deja de recibir correo. Deben ir en <b>DNS only</b>: el proxy de Cloudflare es solo para tráfico HTTP/HTTPS." },
+        { q: "El cliente no puede cambiar sus nameservers, ¿puede usar Cloudflare?", a: "Sí, con el <b>CNAME setup (Partial)</b> en planes Business o Enterprise: mantiene su DNS actual y apunta con CNAME solo los subdominios que quiere proteger. En Free y Pro el único setup disponible es Full." },
+        { q: "¿Puedo usar la zona mientras está en Pending?", a: "No se recomienda para producción. Cloudflare puede responder consultas de zonas Pending en sus nameservers asignados, pero hay riesgos, sobre todo si no usas <b>zone holds</b>." },
+        { q: "Mi zona sigue en Pending Nameserver Update después de 24 horas, ¿qué reviso?", a: "Que los nameservers en el registrar estén escritos exactamente como los asignó Cloudflare, que no quede ningún nameserver del proveedor anterior y que DNSSEC esté desactivado en el registrar." }
+      ],
+      source: [
+        { label: "Cloudflare Docs · DNS setups", url: "https://developers.cloudflare.com/dns/zone-setups/" },
+        { label: "Cloudflare Docs · Full setup", url: "https://developers.cloudflare.com/dns/zone-setups/full-setup/setup/" }
+      ],
+      related: ["dnsproxy", "anycast", "sslmodes"]
+    },
+    {
       id: "sslmodes", cat: "dnstls", icon: "🔒", title: "Modos de encriptación SSL/TLS", level: "intermedio", mins: 7,
       tldr: "El <b>modo de encriptación</b> de tu zona controla <b>dos conexiones</b>: visitante ↔ Cloudflare y Cloudflare ↔ origen, y si Cloudflare <b>valida el certificado</b> de tu origen. Por defecto se usa <b>Automatic SSL/TLS</b>, que aplica el modo más seguro que soporta tu servidor. Si lo configuras a mano, Cloudflare recomienda <b>Full</b> o, mejor aún, <b>Full (strict)</b>.",
       how: "Como reverse proxy, Cloudflare está en medio de cada petición, así que hay dos conexiones y pueden intervenir dos certificados: el <b>edge certificate</b> (visitante ↔ Cloudflare), que Cloudflare emite gratis con Universal SSL, y el <b>origin certificate</b> (Cloudflare ↔ tu servidor). El modo decide si la conexión 2 va en HTTP o HTTPS y si ese certificado del origen se valida. En la API el ajuste se llama <code>ssl</code> y sus valores son <code>off</code>, <code>flexible</code>, <code>full</code>, <code>strict</code> y <code>origin_pull</code>; para aplicarlo solo a ciertos hostnames se usa una <b>configuration rule</b>.",

@@ -1383,3 +1383,16 @@ td .mono { font-family: var(--font-mono); font-size: 12px; }
 .lab-step .step-body { display: none; margin-top: 4px; }
 .lab-step.open .step-body { display: block; }
 .step-head:hover .step-title { color: var(--orange); }
+/* Learning Center: DNS setups */
+.dss-plan { font-size: 11px; color: var(--text-faint); white-space: nowrap; }
+.dss-flow { display: flex; align-items: stretch; gap: 6px; margin: 12px 0 4px; padding: 12px; border-radius: 8px; background: #FFFFFF; }
+.dss-node { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 8px; border-radius: 8px; border: 1.6px solid #2563EB; background: #EFF6FF; text-align: center; }
+.dss-node b { font-size: 12px; color: #111827; }
+.dss-node small { font: 10.5px var(--font-mono); color: #475569; overflow-wrap: anywhere; line-height: 1.35; }
+.dss-ic { font-size: 20px; }
+.dss-arrow { display: flex; flex-direction: column; align-items: center; justify-content: center; color: #111827; font-size: 18px; min-width: 52px; }
+.dss-arrow span { font: 600 9.5px var(--font-mono); color: #F6821F; }
+.lc-steps { margin: 6px 0 0 18px; padding: 0; }
+.lc-steps li { margin-bottom: 12px; font-size: 13px; color: var(--text); }
+.lc-steps li p { color: var(--text-dim); font-size: 13px; line-height: 1.55; margin-top: 3px; }
+[data-theme="light"] .dss-flow { border: 1px solid var(--border); }

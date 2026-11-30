@@ -659,7 +659,7 @@ function viewLearning() {
           <div class="card-kicker" style="--accent:#A78BFA">${c.icon} Concepto</div>
           <h3>${c.title}</h3>
           <p>${c.tldr}</p>
-          <div class="meta-row">${levelChip(c)}<span>·</span><span>⏱ ${c.mins} min</span><span>·</span><span>${c.scene ? "▶ simulación en vivo" : "📊 diagrama por modo"}</span></div>
+          <div class="meta-row">${levelChip(c)}<span>·</span><span>⏱ ${c.mins} min</span><span>·</span><span>${c.scene ? "▶ simulación en vivo" : c.setups ? "📊 diagrama por setup" : "📊 diagrama por modo"}</span></div>
         </div>`).join("")}</div>` : `<div class="card soon-card lc-soon"><p class="muted">🚧 En construcción — nuevos conceptos próximamente.</p></div>`}`;
     }).join("")}`;
 }
@@ -725,6 +725,37 @@ function sslModesPanel(c) {
     </div>`;
 }
 
+// Tipos de DNS setup: selector + diagrama de flujo por setup
+function dnsSetupDetail(m) {
+  const NOTE_IC = { ok: "✅", warn: "⚠️", bad: "⛔", info: "ℹ️" };
+  return `<span class="lcm-tag">${m.name}</span>
+    <p class="lcm-desc">${m.desc}</p>
+    <div class="dss-flow">${m.nodes.map(([ic, t, s], i) => `
+      ${i ? `<div class="dss-arrow"><span>${m.arrows[i - 1]}</span>→</div>` : ""}
+      <div class="dss-node"><span class="dss-ic">${ic}</span><b>${t}</b><small>${s}</small></div>`).join("")}</div>
+    <div class="lcm-used"><span>Disponible en</span><p>${m.plan}</p></div>
+    <div class="lcm-used"><span>Se usa para</span><p>${m.used}</p></div>
+    <div class="lcm-note ${m.note[0]}">${NOTE_IC[m.note[0]]} ${m.note[1]}</div>`;
+}
+function dnsSetupsPanel(c) {
+  const sel = c.setups.find(m => m.id === state.dnsSetup) || c.setups[0];
+  return `
+    <div class="card" style="--accent:#A78BFA">
+      <div class="card-kicker">Tipos de DNS setup</div>
+      <p class="muted lcm-intro">Elige un setup para ver cómo queda el DNS de tu dominio.</p>
+      <div class="lcm-list">${c.setups.map(m => `
+        <button class="lcm-opt ${m.id === sel.id ? "on" : ""}" data-dnss="${m.id}">
+          <span class="lcm-radio"></span>
+          <span class="lcm-opt-b"><b>${m.name}</b>${m.badge ? ` <span class="lcm-badge">${m.badge}</span>` : ""}</span>
+          <span class="dss-plan">${m.plan.includes("Free") ? "todos los planes" : m.plan}</span>
+        </button>`).join("")}</div>
+    </div>
+    <div class="card lcm-detail-card" style="--accent:#A78BFA">
+      <div class="card-kicker">Detalles del setup</div>
+      <div id="dnss-detail">${dnsSetupDetail(sel)}</div>
+    </div>`;
+}
+
 function viewConcept(id) {
   const c = LEARNING.concepts.find(x => x.id === id);
   if (!c) return viewLearning();
@@ -750,6 +781,10 @@ function viewConcept(id) {
           <thead><tr>${c.compare.head.map(h => `<th>${h}</th>`).join("")}</tr></thead>
           <tbody>${c.compare.rows.map(r => `<tr>${r.map((v, i) => i ? `<td>${v}</td>` : `<th>${v}</th>`).join("")}</tr>`).join("")}</tbody>
         </table></div>
+        ${c.steps ? `
+        <h4 class="learn-h">🛠 Migración paso a paso (setup Full)</h4>
+        <ol class="lc-steps">${c.steps.map(s => `
+          <li><b>${s.title}</b><p>${s.desc}</p>${s.cmds ? labStepExtras({ cmds: s.cmds }) : ""}</li>`).join("")}</ol>` : ""}
         ${c.extras ? `
         <h4 class="learn-h">${c.extras.title}</h4>
         <p class="muted">${c.extras.intro}</p>
@@ -769,7 +804,7 @@ function viewConcept(id) {
         ${c.source ? `<p class="lc-source">📄 Fuente: ${[].concat(c.source).map(s => `<a href="${s.url}" target="_blank" rel="noopener">${s.label} ↗</a>`).join(" · ")}</p>` : ""}
       </div>
       <div class="product-diagram">
-        ${c.modes ? sslModesPanel(c) : `
+        ${c.modes ? sslModesPanel(c) : c.setups ? dnsSetupsPanel(c) : `
         <div class="card" style="--accent:#A78BFA">
           <div class="card-kicker">Diagrama interactivo</div>
           <div class="scene-wrap" id="lc-scene" data-scene="${c.scene}" data-title="${c.title}" data-hint="Se abre en pantalla completa con controles y eventos en vivo"></div>
@@ -1085,6 +1120,16 @@ function wire(r, arg) {
     const el = $("#lc-scene");
     if (el) state.scene = mountScene(el.dataset.scene, el, el.dataset.title);
     const c = LEARNING.concepts.find(x => x.id === arg);
+    $$("[data-dnss]").forEach(b => b.addEventListener("click", () => {
+      state.dnsSetup = b.dataset.dnss;
+      $$("[data-dnss]").forEach(x => x.classList.toggle("on", x === b));
+      $("#dnss-detail").innerHTML = dnsSetupDetail(c.setups.find(m => m.id === state.dnsSetup));
+    }));
+    $$("[data-copy]").forEach(b => b.addEventListener("click", () => {
+      navigator.clipboard?.writeText(b.dataset.copy);
+      b.textContent = "¡Copiado!";
+      setTimeout(() => (b.textContent = "Copiar"), 1500);
+    }));
     $$("[data-sslm]").forEach(b => b.addEventListener("click", () => {
       state.sslMode = b.dataset.sslm;
       $$("[data-sslm]").forEach(x => x.classList.toggle("on", x === b));
