@@ -76,6 +76,9 @@ function addSceneChrome(root, scene, title) {
   if (stats) side.appendChild(stats);
   if (con) side.appendChild(con);
 
+  // Espacio vertical que el diagrama deja libre en pantalla completa: depende de cuántos renglones de controles tiene la escena
+  root.style.setProperty("--sc-reserve", `${200 + root.querySelectorAll(".rl-controls, .sc-knobhint").length * 46}px`);
+
   const cap = root.querySelector(".rl-caption");
   if (cap && !cap.textContent.trim()) {
     cap.innerHTML = "<strong>▶ Lista para iniciar</strong><p>Presiona <b>Iniciar animación</b> para ver la simulación, o iníciala en pantalla completa para presentarla.</p>";
